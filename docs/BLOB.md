@@ -123,6 +123,10 @@ Authored rungs, in `config/companion.php`. `logs` builds the body; `insights` ea
 unpurchasable, and untouched by either F1 or F2. XP is the other track, the one a player spends;
 see §8.
 
+**The wearables' home is `item_types` and this ladder, never `config('companion.bag')`.** That is
+structural, not an oversight: the bag is the bought track, and a wearable in it would be a gift every
+read of the bag had to remember to exclude. §10 has the ruling.
+
 | Trigger | At | Unlocks | Brings |
 | --- | --- | --- | --- |
 | logs | 1 | `blob` | — |
@@ -529,7 +533,7 @@ by design, so a full bag is the expected outcome of harvesting, not an edge case
 
 Each of these is a test that fails if the refusal is ever quietly reversed — see §10.
 
-- **A tool takes no bag room.** `capacity.carried` stays `['material', 'consumable']`; a tool is on
+- **A tool takes no bag room.** `capacity.carried` is `['material']`; a tool is on
   the belt. A tool is permanent, so a tool that occupied a slot would be a permanent tax on what Blob
   can carry — gaining the axe would shrink the bag forever, which is regression in everything but
   name.
@@ -642,6 +646,35 @@ material can become is another container**: `Companion::capacity()` multiplies a
 carry materials you have nothing left to spend on*. That is an end state, which the progression
 arc's own Discovery row forbids outright — the pile is what removes it.
 
+### The taxonomy: a category is a behaviour
+
+F4.3 was named *"wearables migrating into the taxonomy"*. Measured, the taxonomy in arc §5 described
+two things that did not exist, and nothing needed migrating. **A category in `bag` exists only if
+something branches on it** — code, or a content guard standing in for a rule the code keeps by
+omission:
+
+| Category | What makes it different |
+| --- | --- |
+| `material` | in `capacity.carried`: takes room, can be dropped, stashed, spent |
+| `container` | its `capacity` is summed into the bag's (`Companion::capacity()`) |
+| `structure` | built once and kept out of the bag's list (`BuildItem`, `CompanionBag`) |
+| `tool` | the gate a node's or a recipe's `tool` key names; on the belt, never carried |
+
+**`consumable` is gone.** It was a second name for `material` — it occurred twice in non-test code,
+both as data, and nothing branched on it. Rope is a material. Categories are never stored, so the fold
+needed no migration: only the payload's `category` string for rope changed, and nothing on the client
+reads it.
+
+**`wearable` never was a `bag` category.** Arc §5's row describes `item_types`, the ladder and the
+tail — a different system, the gift track, and it stays one (§10).
+
+`CompanionContentTest` holds it: `test_every_category_has_a_behaviour_of_its_own` witnesses each
+category by what makes it different and fails on one it has no witness for;
+`test_every_tool_gates_something` is the reverse of the older asked-for-is-a-tool guard;
+`test_everything_a_recipe_spends_is_carried` guards the seam where `carried` could narrow without the
+item it drops being re-categorised — a half-edit the droppable feature test cannot see, since it reads
+the same config on both sides.
+
 ## 9. Where everything lives
 
 ```
@@ -749,6 +782,8 @@ Each of these was settled with evidence. The cost column is what getting it wron
 | **A recipe spends from the bag alone** | `wouldFit()` is the one arithmetic the refusing action and the predicting read must share. Letting a recipe reach the stash grows a second notion of "held" and makes containers decoration. | `CompanionBag::recipes()` promising a build that `BuildItem` then refuses, or the reverse — the exact disagreement `wouldFit()` exists to make impossible. |
 | **Whether Blob sleeps is the clock alone; WHERE it sleeps is what you built** | `asleepAt()` and `wakingAt()` take only `(hour, room)` — there is no bag parameter to add. §2's rule names `logCount`, `insightCount` and the unlocks as what a sleeping Blob must never read; the pile is none of those, it is a purchase, like the cabin Blob already stands next to. The decision of *where* lives entirely in `pages/companion.tsx`'s `useState` initialiser — `asleepAt(hour, room) && bag.woodpile.amount > 0`, read once, at mount. | A state of being alive becomes a reward, in the one place it could hide. |
 | **Nothing comes out of the pile** | One-way is the entire difference between a sink and a stash, and it is why one integer suffices — nothing to remember, only a total to grow. `StackWood`'s `increment` is confirmed, by grep, as the column's only writer in application code — `woodpile` is `#[Fillable]` (`xp_spent` has the identical shape, and predates this phase), which is what lets two tests seed it directly by mass assignment; neither is application code moving wood. | The sink becomes storage, the end state returns, and the column has to become a table to answer a question it never had to answer. |
+| **A category exists only if something branches on it** | A category nothing branches on is a label claiming a difference that is not there. Rope was a `consumable` for three phases and nobody could say what that changed. `test_every_category_has_a_behaviour_of_its_own` refuses one with no witness — and widening its map without code that treats the new category differently is the rule bypassed, not met. | The next behaviourless category arrives looking like a design decision, and every reader after has to rediscover that it means nothing. |
+| **Wearables are never a `bag` category** | Every read of `bag` — `knowable()`, `recipes()`, `items()`, `movable()`, the stash and drop filters — would need a wearable exclusion, and each one missed is a gift that can be built, dropped or stashed. Arc §4's gift track is held by the two systems being apart, not by remembering six exclusions. `test_the_bag_never_reuses_a_wearable_name` and G1 both redden on one. | A purchasable scarf, and the one reward that is not a trade becoming one. |
 
 ## 11. Traps that have already bitten
 
@@ -850,14 +885,12 @@ Every one of these has cost a round on this project.
 
 ## 12. What is not done
 
-- **F4 is three sub-projects, not one.** F1 (the bag), F2 (the tools), F3 (the shelter's economy),
-  F3.5 (the shelter drawn) and F3.6 (the nodes drawn) are built. F4 decomposes into
-  **F4.1 — the stash (DONE)**, **F4.2 — consumption proper (DONE)**, and **F4.3 — wearables
-  migrating into the taxonomy** — the last of the three. F4.3 is not designed; it needs its own
-  brainstorm → spec → plan cycle, the same one F4.1 and F4.2 went through. The reasoning behind the
-  whole arc lives in `docs/superpowers/specs/2026-09-17-companion-progression-arc-design.md`; F4.1's
-  own decisions live in `docs/superpowers/specs/2026-09-22-companion-f4.1-the-stash-design.md`;
-  F4.2's own decisions live in `docs/superpowers/specs/2026-09-23-companion-f4.2-consumption-design.md`.
+- **The progression arc is complete.** F1 (the bag), F2 (the tools), F3 (the shelter's economy), F3.5
+  (the shelter drawn), F3.6 (the nodes drawn) and F4's three sub-projects — **F4.1, the stash**,
+  **F4.2, consumption proper**, and **F4.3, the taxonomy** — are built. The arc's reasoning lives in
+  `docs/superpowers/specs/2026-09-17-companion-progression-arc-design.md`; each phase's own decisions
+  live in its spec beside it, F4.3's in `2026-09-26-companion-f4.3-the-taxonomy-design.md`. Anything
+  further is a new phase with its own brainstorm, not a remainder of this one.
 - **"More skills" was cut from F4 entirely**, and the cut is a finding rather than an omission. Two
   measured facts removed it: `CompanionBag.php`'s `skills()` reads `$skill['node']` with a bare
   lookup, and F2's rule is that a recipe gates on a tool and never on a skill — so a skill that
@@ -944,7 +977,8 @@ Every one of these has cost a round on this project.
     so 50 is the rightmost value that keeps it whole. F3.6 deletes the label, which retires the
     constraint that decided `x` — `y`'s clearance from the shelter outlives it.
 - **Scarf, hat and glasses are still flat rects.** The worn-item pipeline in §7 covers them — except the
-  hat, which occludes and therefore needs a different answer.
+  hat, which occludes and therefore needs a different answer. This is its own phase and needs art;
+  F4.3 was representation only and left it alone deliberately.
 - **Phases B, C and D1/D2 have never been verified in production** — mail arriving, one-click links on a
   phone, the PWA installing. D3 has: Blob renders live.
 - **Prop-versus-item collision is unguarded.** Nothing stops a held book and a hanging scarf occupying
@@ -972,11 +1006,9 @@ Every one of these has cost a round on this project.
   `movable()` before either action runs. It would cost something only if a second way to populate the
   stash ever bypassed `StashItem` — a seeder, an import, a future admin action — at which point
   `UnstashItem` would hand a container back out of a chest that should never have held one, silently.
-- **`consumable` is a category with no behaviour.** It occurs exactly twice in non-test code, both as
-  data — `config/companion.php:658` (rope's category) and `:833` (the `carried` list) — and nothing
-  branches on `consumable` versus `material`. Rope is a material with a second name, and the arc's
-  own taxonomy table describes both identically. This is **F4.3's subject**, measured here so the
-  next phase inherits it rather than re-deriving it.
+- ~~`consumable` is a category with no behaviour.~~ **Closed by F4.3**: folded into `material`, and
+  `CompanionContentTest` now refuses any category without a behaviour of its own — see §8's taxonomy
+  and §10.
 - **The pile's drawn height is `WOODPILE_MAX_H * n / (n + WOODPILE_K)`, and the curve — and the shape
   drawn at that height — were chosen by rendering, not by arithmetic.** Rendered at 1, 12, 40 and
   500: h = 2.0, 13.0, 20.0, 25.4, still climbing toward but never reaching the 26-unit ceiling —
