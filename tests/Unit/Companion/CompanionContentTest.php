@@ -29,6 +29,13 @@ class CompanionContentTest extends TestCase
      * who asked for it. One reading, shared by the guard that says an asked-for
      * thing is a tool and the guard that says a tool is asked for.
      *
+     * A bag recipe whose `tool` names the recipe's own item is skipped: a thing
+     * cannot be the key to itself, so that is not a gate. This is a PURE-CONFIG
+     * check and does not walk a cycle — two or more tools gating each other
+     * (hammer needs a chisel, chisel needs a hammer) is NOT caught here. That is
+     * a reachability question, and this guard answers a different one; it does
+     * not walk the graph to answer it.
+     *
      * @param  array<string, mixed>  $config
      * @return array<string, string>
      */
@@ -43,7 +50,7 @@ class CompanionContentTest extends TestCase
         }
 
         foreach ($config['bag'] as $name => $item) {
-            if (isset($item['tool'])) {
+            if (isset($item['tool']) && $item['tool'] !== $name) {
                 $asked[$item['tool']] = "recipe {$name}";
             }
         }
@@ -220,8 +227,7 @@ class CompanionContentTest extends TestCase
             'container' => static fn (string $name, array $item): bool => ($item['capacity'] ?? 0) > 0
                 && ($item['recipe'] ?? []) !== [],
             'structure' => static fn (string $name, array $item): bool => ($item['recipe'] ?? []) !== []
-                && ! in_array($item['category'], $carried, true)
-                && ! array_key_exists('capacity', $item),
+                && ! in_array($item['category'], $carried, true),
             'tool' => static fn (string $name, array $item): bool => array_key_exists($name, $gates),
         ];
 
@@ -230,6 +236,18 @@ class CompanionContentTest extends TestCase
 
             $this->assertArrayHasKey($category, $witness, "[{$category}] has no behaviour of its own");
             $this->assertTrue($witness[$category]($name, $item), "[{$name}] is a {$category} that does nothing a {$category} does");
+
+            // `capacity` is the container's own witness above; here it is
+            // policed as a name, not just a value — no OTHER category may
+            // carry the key at all, on any value.
+            $hasCapacity = array_key_exists('capacity', $item);
+            $this->assertSame(
+                $category === 'container',
+                $hasCapacity,
+                $hasCapacity
+                    ? "[{$name}] carries a capacity, which only a container has"
+                    : "[{$name}] is a container with no capacity",
+            );
         }
     }
 
