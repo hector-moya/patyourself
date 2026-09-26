@@ -24,6 +24,33 @@ class CompanionContentTest extends TestCase
         return require __DIR__.'/../../../config/companion.php';
     }
 
+    /**
+     * Every tool a node or a recipe names as its gate, keyed by the tool, with
+     * who asked for it. One reading, shared by the guard that says an asked-for
+     * thing is a tool and the guard that says a tool is asked for.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, string>
+     */
+    private function toolsAskedFor(array $config): array
+    {
+        $asked = [];
+
+        foreach ($config['nodes'] as $name => $node) {
+            if (isset($node['tool'])) {
+                $asked[$node['tool']] = "node {$name}";
+            }
+        }
+
+        foreach ($config['bag'] as $name => $item) {
+            if (isset($item['tool'])) {
+                $asked[$item['tool']] = "recipe {$name}";
+            }
+        }
+
+        return $asked;
+    }
+
     public function test_every_skill_names_a_node_that_exists(): void
     {
         $config = $this->config();
@@ -150,19 +177,7 @@ class CompanionContentTest extends TestCase
     {
         $config = $this->config();
 
-        $asked = [];
-
-        foreach ($config['nodes'] as $name => $node) {
-            if (isset($node['tool'])) {
-                $asked[$node['tool']] = "node {$name}";
-            }
-        }
-
-        foreach ($config['bag'] as $name => $item) {
-            if (isset($item['tool'])) {
-                $asked[$item['tool']] = "recipe {$name}";
-            }
-        }
+        $asked = $this->toolsAskedFor($config);
 
         $this->assertNotEmpty($asked);
 
@@ -177,6 +192,90 @@ class CompanionContentTest extends TestCase
     public function test_a_tool_is_never_a_carried_category(): void
     {
         $this->assertNotContains('tool', $this->config()['capacity']['carried']);
+    }
+
+    /**
+     * A category is a behaviour. Each one here is witnessed by the thing that
+     * makes it different from the others; a category with no entry in this map
+     * is a name claiming a difference that is not there.
+     *
+     * That is how rope spent three phases as a `consumable` that nothing
+     * branched on. Adding a category means adding the code that treats it
+     * differently AND its witness here — widening this map without the code is
+     * the rule bypassed, not met.
+     *
+     * A wearable is deliberately absent. Wearables are the gift track's, in
+     * `item_types`; one in `bag` would be a gift every read of the bag has to
+     * remember to exclude, and the read that forgets sells it.
+     */
+    public function test_every_category_has_a_behaviour_of_its_own(): void
+    {
+        $config = $this->config();
+        $carried = $config['capacity']['carried'];
+        $gates = $this->toolsAskedFor($config);
+
+        /** @var array<string, callable(string, array<string, mixed>): bool> $witness */
+        $witness = [
+            'material' => static fn (string $name, array $item): bool => in_array($item['category'], $carried, true),
+            'container' => static fn (string $name, array $item): bool => ($item['capacity'] ?? 0) > 0
+                && ($item['recipe'] ?? []) !== [],
+            'structure' => static fn (string $name, array $item): bool => ($item['recipe'] ?? []) !== []
+                && ! in_array($item['category'], $carried, true)
+                && ! array_key_exists('capacity', $item),
+            'tool' => static fn (string $name, array $item): bool => array_key_exists($name, $gates),
+        ];
+
+        foreach ($config['bag'] as $name => $item) {
+            $category = (string) $item['category'];
+
+            $this->assertArrayHasKey($category, $witness, "[{$category}] has no behaviour of its own");
+            $this->assertTrue($witness[$category]($name, $item), "[{$name}] is a {$category} that does nothing a {$category} does");
+        }
+    }
+
+    /**
+     * The reverse of the guard above it: a tool nothing asks for is a badge, not
+     * a mechanic. F2's rule is that a node gates on skill + tool and a recipe on
+     * tool alone — a tool is only a tool because something is gated on it.
+     */
+    public function test_every_tool_gates_something(): void
+    {
+        $config = $this->config();
+        $gates = $this->toolsAskedFor($config);
+
+        foreach ($config['bag'] as $name => $item) {
+            if ($item['category'] !== 'tool') {
+                continue;
+            }
+
+            $this->assertArrayHasKey($name, $gates, "[{$name}] is a tool that nothing is gated on");
+        }
+    }
+
+    /**
+     * An ingredient must have been in the bag to be spent. A recipe reaches into
+     * the bag alone, so a thing it spends that the bag never counts would be
+     * spent from nowhere, and would never have cost Blob room to hold.
+     *
+     * This is the guard on the seam between the two edits F4.3 made: narrowing
+     * `carried` without re-categorising rope leaves rope silently uncounted, and
+     * the droppable-agrees-with-carried feature test cannot see it — it reads
+     * the same config on both sides of its comparison.
+     */
+    public function test_everything_a_recipe_spends_is_carried(): void
+    {
+        $config = $this->config();
+        $carried = $config['capacity']['carried'];
+
+        foreach ($config['bag'] as $name => $item) {
+            foreach (array_keys($item['recipe'] ?? []) as $ingredient) {
+                $this->assertContains(
+                    $config['bag'][$ingredient]['category'],
+                    $carried,
+                    "[{$name}] spends [{$ingredient}], which the bag never carries",
+                );
+            }
+        }
     }
 
     public function test_every_container_raises_capacity(): void
@@ -199,7 +298,7 @@ class CompanionContentTest extends TestCase
     {
         $config = $this->config();
 
-        $this->assertSame(['material', 'consumable'], $config['capacity']['carried']);
+        $this->assertSame(['material'], $config['capacity']['carried']);
         $this->assertSame(5, $config['capacity']['base']);
         $this->assertNotContains('container', $config['capacity']['carried']);
     }
