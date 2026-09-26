@@ -407,7 +407,7 @@ class CompanionContentTest extends TestCase
      * No material is a dead end.
      *
      * This is what replaces the general form of the old container rule. A
-     * material or consumable nothing consumes is content that leads nowhere,
+     * carried thing nothing consumes is content that leads nowhere,
      * and it is the property worth holding across every later phase — unlike
      * "exactly one container", which was only ever true of F1.
      *
@@ -427,7 +427,7 @@ class CompanionContentTest extends TestCase
         }
 
         foreach ($config['bag'] as $name => $item) {
-            if (! in_array($item['category'], ['material', 'consumable'], true)) {
+            if (! in_array($item['category'], $config['capacity']['carried'], true)) {
                 continue;
             }
 

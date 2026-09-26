@@ -78,7 +78,7 @@ class CompanionBagTest extends TestCase
         ]);
         config()->set('companion.bag.timber', ['category' => 'material', 'label' => 'timber']);
         config()->set('companion.bag.rope', [
-            'category' => 'consumable',
+            'category' => 'material',
             'label' => 'rope',
             'recipe' => ['fibre' => 3],
         ]);
@@ -596,7 +596,7 @@ class CompanionBagTest extends TestCase
 
         // Without a held item, `items` is empty and contributes no keys to the
         // sweep below — the one list whose row shape this phase widened
-        // (`category` can now be `tool` as well as `consumable`) would go
+        // (`category` can now be `tool` as well as `material`) would go
         // unchecked. Do not delete this as unused setup.
         $user->companion->items()->create(['item' => 'fibre', 'quantity' => 2]);
 
@@ -660,7 +660,7 @@ class CompanionBagTest extends TestCase
     public function test_a_recipe_made_of_built_things_is_knowable(): void
     {
         config()->set('companion.bag.rope', [
-            'category' => 'consumable',
+            'category' => 'material',
             'label' => 'rope',
             'recipe' => ['fibre' => 3],
         ]);
@@ -688,7 +688,7 @@ class CompanionBagTest extends TestCase
     public function test_a_recipe_whose_chain_never_reaches_a_met_node_is_absent(): void
     {
         config()->set('companion.bag.rope', [
-            'category' => 'consumable',
+            'category' => 'material',
             'label' => 'rope',
             'recipe' => ['fibre' => 3],
         ]);
@@ -718,12 +718,12 @@ class CompanionBagTest extends TestCase
     public function test_an_authored_recipe_cycle_terminates(): void
     {
         config()->set('companion.bag.knot', [
-            'category' => 'consumable',
+            'category' => 'material',
             'label' => 'knot',
             'recipe' => ['loop' => 1],
         ]);
         config()->set('companion.bag.loop', [
-            'category' => 'consumable',
+            'category' => 'material',
             'label' => 'loop',
             'recipe' => ['knot' => 1],
         ]);
@@ -758,7 +758,7 @@ class CompanionBagTest extends TestCase
         config()->set('companion.bag', [
             'fibre' => ['category' => 'material', 'label' => 'fibre'],
             'torch' => ['category' => 'tool', 'label' => 'torch', 'recipe' => ['rope' => 1]],
-            'rope' => ['category' => 'consumable', 'label' => 'rope', 'recipe' => ['fibre' => 3]],
+            'rope' => ['category' => 'material', 'label' => 'rope', 'recipe' => ['fibre' => 3]],
         ]);
 
         $user = User::factory()->create();
@@ -985,8 +985,9 @@ class CompanionBagTest extends TestCase
      * carried category, the two diverge and the trap reopens with a green
      * suite: a full bag holding nothing that can be put down.
      *
-     * Covers all four categories on one companion, including `rope` — the
-     * consumable, which no other case here asserts `droppable` for.
+     * Covers every category a held row can have on one companion, including
+     * `rope` — a built material, which no other case here asserts
+     * `droppable` for.
      */
     public function test_droppable_agrees_with_carried_for_every_category(): void
     {
@@ -1005,7 +1006,7 @@ class CompanionBagTest extends TestCase
         $user = User::factory()->create();
         $companion = $user->companion()->firstOrCreate([]);
 
-        // One of each of the four categories, and exactly one each:
+        // One of each of four items, and exactly one each:
         // held() sums quantity over carried categories, so with one of
         // every item held it equals the count of carried items, which is
         // the count of droppable rows below.

@@ -630,6 +630,20 @@ return [
     | forever. Nothing here goes on Blob, and nothing here may reuse a
     | wearable's name — CompanionContentTest guards that.
     |
+    | A CATEGORY IS A BEHAVIOUR. Each one here is something the code branches
+    | on: a `material` is carried, a `container` raises capacity, a
+    | `structure` is built once and stands in the clearing, a `tool` is the
+    | gate a node or a recipe names. A name that changes nothing is not a
+    | category — rope was a `consumable` for three phases and nothing could
+    | say what that changed, so it is a material. CompanionContentTest refuses
+    | a category with no behaviour of its own.
+    |
+    | A wearable is NOT a category here, and never becomes one. The gift track
+    | — `item_types`, the ladder and its tail — hands wearables out from the
+    | record. In this list, every read of it (what is knowable, buildable,
+    | droppable, stashable) would need to exclude them, and the one read that
+    | forgot would sell a gift.
+    |
     | Materials TRANSFORM; they are never taken. Spending fibre on a basket is
     | not losing fibre, it is the basket having fibre in it. That is what keeps
     | consumption inside the "nothing regresses" rule.
@@ -655,7 +669,7 @@ return [
         'timber' => ['category' => 'material', 'label' => 'timber'],
 
         'rope' => [
-            'category' => 'consumable',
+            'category' => 'material',
             'label' => 'rope',
             'recipe' => ['fibre' => 3],
         ],
@@ -830,7 +844,7 @@ return [
 
     'capacity' => [
         'base' => 5,
-        'carried' => ['material', 'consumable'],
+        'carried' => ['material'],
         'full' => 'There is nowhere to put a {label} yet.',
     ],
 
