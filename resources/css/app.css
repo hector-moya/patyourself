@@ -203,6 +203,98 @@
     --sidebar-ring: #EE7E50;
 }
 
+/*
+ * The notebook screens' own tokens — Today, Loops, Progress, the record.
+ *
+ * `patyourself.css` styles those screens with the design system's semantic
+ * names (`--fg-muted`, `--bg-sunk`, `--reward`, `--radius-pill`, `--focus` …),
+ * but defines them only inside `.py-shell, .py-landing, .py-host`, and no
+ * Inertia screen renders inside any of those. Every one of these resolved to
+ * nothing, so the screens fell back silently: a held occasion's sage cell was
+ * transparent, the open card's clay border was the default line, pills were
+ * square, and keyboard focus rings drew no colour at all.
+ *
+ * They live here, beside the shadcn tokens, for the same reason the
+ * `--stage-*` block does: the screens already use shadcn's `--border`,
+ * `--card` and `--primary`, so adopting `.py-host` wholesale would make the two
+ * sets fight. Names shadcn already owns with the same meaning are not
+ * redefined; everything below is a name only the design system uses. Values
+ * are the design system's own light and dark pairs.
+ */
+:root {
+    --bg: var(--background);
+    --bg-sunk: #F4ECDF;
+    --card-2: #FFFFFF;
+    --fg: #241F1B;
+    --fg-body: #4A423B;
+    --fg-muted: #756B60;
+    --fg-faint: #9A9085;
+    --border-strong: #DDD0BA;
+    --line-strong: #DDD0BA;
+
+    --primary-hover: #C9572C;
+    --primary-press: #A8451F;
+    --primary-soft: #FCEDE4;
+    --on-primary: #FFF8F3;
+
+    --success-soft: #E9F1E9;
+    --danger: #B6452F;
+    --danger-soft: #F8E6E0;
+    --focus: color-mix(in oklch, #E26B3E 55%, transparent);
+
+    --cue: var(--stage-cue);
+    --cue-soft: var(--stage-cue-soft);
+    --craving: var(--stage-craving);
+    --craving-soft: var(--stage-craving-soft);
+    --response: var(--stage-response);
+    --response-soft: var(--stage-response-soft);
+    --reward: var(--stage-reward);
+    --reward-soft: var(--stage-reward-soft);
+
+    --radius-pill: 999px;
+    --shadow-clay: 0 8px 20px rgba(226, 107, 62, 0.26);
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
+    --dur-slow: 320ms;
+    --ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+    --tracking-eyebrow: 0.14em;
+    --text-md: 1.125rem;
+
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-20: 80px;
+    --space-24: 96px;
+}
+
+.dark {
+    --bg-sunk: #161310;
+    --card-2: #2D261C;
+    --fg: #F3ECE0;
+    --fg-body: #D8CDBE;
+    --fg-muted: #A89C8C;
+    --fg-faint: #7C7264;
+    --border-strong: #463C2D;
+    --line-strong: #463C2D;
+
+    --primary-hover: #F08D63;
+    --primary-press: #D96939;
+    --primary-soft: #3A271C;
+    --on-primary: #211009;
+
+    --success-soft: #22301F;
+    --danger: #D2624A;
+    --danger-soft: #371C16;
+    --focus: color-mix(in oklch, #EE7E50 60%, transparent);
+
+    --shadow-clay: 0 8px 22px rgba(238, 126, 80, 0.32);
+}
+
 @layer base {
     * {
         @apply border-border;
