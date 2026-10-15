@@ -274,6 +274,7 @@ class NotebookDashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('occasions.0.strategy', 'v2 · response')
+                ->where('occasions.0.stage', 'response')
             );
     }
 
@@ -312,6 +313,7 @@ class NotebookDashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('occasions.0.strategy', null)
+                ->where('occasions.0.stage', null)
             );
     }
 

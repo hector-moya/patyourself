@@ -66,6 +66,7 @@ function occasion(
         due: 'due_now',
         scheduled_for: '2026-08-27T12:30:00+00:00',
         strategy: null,
+        stage: null,
         outcome: null,
         ...overrides,
     };
@@ -356,6 +357,23 @@ describe('Dashboard', () => {
         });
 
         expect(screen.getByText('v2 · after breakfast')).toBeInTheDocument();
+    });
+
+    /**
+     * The chip is coloured by the stage the version intervenes on, read from
+     * its own field rather than parsed back out of the label. Deleting the
+     * `data-stage` wiring leaves the label intact and the chip grey, which no
+     * text assertion can see — hence the attribute assertion.
+     */
+    it('colours the version chip by the stage it intervenes on', () => {
+        renderDashboard({
+            occasions: [occasion({ strategy: 'v2 · cue', stage: 'cue' })],
+        });
+
+        expect(screen.getByText('v2 · cue')).toHaveAttribute(
+            'data-stage',
+            'cue',
+        );
     });
 
     it('shows no version chip for a loop with no running experiment', () => {

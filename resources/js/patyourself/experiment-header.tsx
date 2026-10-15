@@ -54,17 +54,17 @@ export function ExperimentHeader({
     return (
         <section className="flex flex-col gap-2">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="font-mono text-xs font-semibold tracking-wide text-foreground">
+                <span className="font-display text-lg font-extrabold text-foreground">
                     v{current.version}
                 </span>
                 {interventionPoint && (
-                    <span className="text-xs text-muted-foreground">
-                        · {interventionPoint}
+                    <span className="stage-tag" data-stage={interventionPoint}>
+                        {interventionPoint}
                     </span>
                 )}
                 <span
                     data-testid="experiment-state"
-                    className="ml-auto font-mono text-xs font-semibold tracking-wide text-foreground uppercase"
+                    className="ml-auto text-sm font-semibold text-muted-foreground"
                 >
                     {runState(current)}
                 </span>
@@ -72,18 +72,18 @@ export function ExperimentHeader({
 
             {decided > 0 && (
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="font-mono text-sm text-foreground">
+                    <span className="font-display text-2xl font-extrabold tracking-tight text-foreground">
                         {current.totals.completed} of {decided} held
                     </span>
                     {rate !== null && (
-                        <span className="font-mono text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground">
                             {rate}%
                         </span>
                     )}
                     {showDelta && (
                         <span
                             data-testid="experiment-delta"
-                            className="font-mono text-xs text-muted-foreground"
+                            className="text-sm text-muted-foreground"
                         >
                             {rate >= previousRate ? '▲' : '▼'}{' '}
                             {rate >= previousRate ? 'up from' : 'down from'}{' '}
@@ -91,7 +91,7 @@ export function ExperimentHeader({
                         </span>
                     )}
                     {streaking && (
-                        <span className="font-mono text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground">
                             {current.streak.length} in a row
                         </span>
                     )}

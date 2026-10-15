@@ -148,7 +148,7 @@ function Recording({
                             ))}
                         </select>
 
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                             Most loops record nothing extra — the outcome is the
                             whole record. A workflow adds somewhere to write
                             down what happened during an occasion. Changing this

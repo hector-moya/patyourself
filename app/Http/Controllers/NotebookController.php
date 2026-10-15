@@ -110,13 +110,18 @@ class NotebookController extends Controller
             // asked. Null for a loop with no running experiment, which is a
             // legitimate state: logging continues without one.
             'strategy' => $this->strategyLabel($activeLoops->firstWhere('id', $loopId)),
+            // The stage that version intervenes on, on its own so the client
+            // can colour the chip by it rather than parse it back out of the
+            // label. Read from the same active version, so the two never
+            // disagree: both are null between experiments.
+            'stage' => $activeLoops->firstWhere('id', $loopId)?->activeStrategy?->intervention_point,
             // Null while the occasion is open. Set means this row is a record
             // of what happened, not a question.
             'outcome' => $occasion->log?->outcome,
         ];
     }
 
-    /** "v2 · after breakfast", or null when the loop has no running experiment. */
+    /** "v2 · cue", or null when the loop has no running experiment. */
     private function strategyLabel(?Intention $loop): ?string
     {
         $strategy = $loop?->activeStrategy;

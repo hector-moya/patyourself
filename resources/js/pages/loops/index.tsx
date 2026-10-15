@@ -227,7 +227,7 @@ function FilterChip({
  * describes, and the approach currently being tried on it.
  *
  * The card is bordered in the accent of the stage the running strategy
- * intervenes on, and the same stage is underlined in the chain — so the colour
+ * intervenes on, and the same stage is filled in that colour in the chain — so the colour
  * is never decoration, it always names the same thing twice. A loop with no
  * running experiment has no accent and takes the plain border; there is no
  * stage to point at, and picking one anyway would be a claim the record does
@@ -319,7 +319,9 @@ function Chain({ acts }: { acts: string | null }) {
                 <Fragment key={stage}>
                     {index > 0 && <s aria-hidden="true">→</s>}
                     {stage === acts ? (
-                        <b className="capitalize">{stage}</b>
+                        <b className="capitalize" data-stage={stage}>
+                            {stage}
+                        </b>
                     ) : (
                         <span className="capitalize">{stage}</span>
                     )}

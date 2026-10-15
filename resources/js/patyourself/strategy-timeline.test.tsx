@@ -50,6 +50,34 @@ function strategy(overrides: Partial<StrategyData> = {}): StrategyData {
 }
 
 describe('StrategyTimeline', () => {
+    /**
+     * Each version names the stage it intervened on in that stage's colour, so
+     * reading down the timeline shows where the loop has been worked on. The
+     * attribute is the colour's only carrier — the word alone renders grey.
+     */
+    it('tags every version with the stage it intervened on', () => {
+        render(
+            <StrategyTimeline
+                strategies={[
+                    strategy({
+                        id: 1,
+                        version: 1,
+                        status: 'superseded',
+                        intervention_point: 'response',
+                    }),
+                    strategy({ id: 2, version: 2, intervention_point: 'cue' }),
+                ]}
+                activeVersion={null}
+            />,
+        );
+
+        expect(screen.getByText('response')).toHaveAttribute(
+            'data-stage',
+            'response',
+        );
+        expect(screen.getByText('cue')).toHaveAttribute('data-stage', 'cue');
+    });
+
     it('renders a node per version with its change-reason copy', () => {
         render(
             <StrategyTimeline

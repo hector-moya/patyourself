@@ -266,6 +266,10 @@ describe('LoopsIndex', () => {
             expect(card.querySelector('.l-chain b')).toHaveTextContent(
                 /craving/i,
             );
+            expect(card.querySelector('.l-chain b')).toHaveAttribute(
+                'data-stage',
+                'craving',
+            );
         });
 
         /**

@@ -136,7 +136,7 @@ export function CoachHeader({ title, leading, actions }: CoachHeaderProps) {
         <header className="sticky top-0 z-10 flex h-header items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur lg:px-8">
             {leading}
             {title && (
-                <h1 className="truncate text-base font-semibold text-foreground">
+                <h1 className="truncate font-display text-lg font-extrabold tracking-tight text-foreground lg:text-xl">
                     {title}
                 </h1>
             )}

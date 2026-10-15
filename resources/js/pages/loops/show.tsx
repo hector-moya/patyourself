@@ -180,7 +180,7 @@ export default function LoopShow({
                                 <Button type="submit" disabled={processing}>
                                     Activate loop
                                 </Button>
-                                <p className="text-xs text-muted-foreground">
+                                <p className="text-sm text-muted-foreground">
                                     {intention.metadata?.authored_by ===
                                         MCP_AUTHORED_BY &&
                                         'Claude drafted this loop. '}
@@ -284,7 +284,7 @@ function RecordLink({ loopId, total }: { loopId: number; total: number }) {
 
 function Badge({ children }: { children: string }) {
     return (
-        <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground capitalize">
+        <span className="rounded-full border border-border px-2.5 py-0.5 text-sm text-muted-foreground capitalize">
             {children}
         </span>
     );

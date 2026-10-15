@@ -97,7 +97,7 @@ export function Anatomy({
                             >
                                 <div className="flex items-center justify-between gap-2">
                                     <span
-                                        className="text-xs font-semibold tracking-wide uppercase"
+                                        className="text-sm font-bold"
                                         style={{
                                             color: `var(--stage-${stage.accent})`,
                                         }}
@@ -119,7 +119,7 @@ export function Anatomy({
                                         </span>
                                     )}
                                 </div>
-                                <p className="mt-1 text-sm text-foreground">
+                                <p className="mt-1 text-base text-foreground">
                                     {intention[stage.key]}
                                 </p>
                             </div>
@@ -146,7 +146,7 @@ function LoopChain({
     return (
         <span
             data-testid="loop-chain"
-            className="inline-flex flex-nowrap items-center gap-1 text-xs normal-case"
+            className="inline-flex flex-nowrap items-center gap-1 text-sm normal-case"
         >
             {STAGES.map((stage, index) => {
                 const acts = stage.key === interventionPoint;

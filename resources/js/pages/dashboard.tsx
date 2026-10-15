@@ -26,9 +26,12 @@ export interface TodaysOccasionData {
     description: string | null;
     due: 'due_now' | 'upcoming' | 'anchored';
     scheduled_for: string | null;
-    /** "v2 · after breakfast" — the version this occasion tests. Null for a
-     *  loop with no running experiment, which logs just the same. */
+    /** "v2 · cue" — the version this occasion tests. Null for a loop with
+     *  no running experiment, which logs just the same. */
     strategy: string | null;
+    /** The stage that version intervenes on, which colours its chip. Null
+     *  exactly when `strategy` is. */
+    stage: string | null;
     /** Null while the occasion is still open. */
     outcome: LogOutcome | null;
 }
@@ -430,7 +433,12 @@ function OpenSlot({
             <h3 className="t-title">{occasion.title}</h3>
             <div className="t-meta">
                 {occasion.strategy !== null && (
-                    <span className="t-chipq">{occasion.strategy}</span>
+                    <span
+                        className="t-chipq"
+                        data-stage={occasion.stage ?? undefined}
+                    >
+                        {occasion.strategy}
+                    </span>
                 )}
                 <Link className="t-link" href={show.url(occasion.loop_id)}>
                     {occasion.loop_title}

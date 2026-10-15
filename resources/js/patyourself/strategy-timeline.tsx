@@ -131,21 +131,32 @@ function TimelineNode({
     return (
         <li className="flex gap-3">
             <div className="flex flex-col items-center">
+                {/* Each version's dot is drawn in the stage it intervened
+                    on: filled while it runs, an outline once it has been
+                    replaced. Down the line, that is where the loop has
+                    been worked on. */}
                 <span
+                    data-stage={strategy.intervention_point}
                     className={cn(
-                        'mt-1 size-3 shrink-0 rounded-full border-2',
+                        'mt-1.5 size-3 shrink-0 rounded-full border-2 border-[var(--s,var(--border))]',
                         active
-                            ? 'border-primary bg-primary'
-                            : 'border-border bg-background',
+                            ? 'bg-[var(--s,var(--primary))]'
+                            : 'bg-background',
                     )}
                 />
                 {!last && <span className="my-1 w-px flex-1 bg-border" />}
             </div>
 
             <div className="flex-1 pb-4">
-                <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                        v{strategy.version} · {strategy.intervention_point}
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-base font-extrabold text-foreground">
+                        v{strategy.version}
+                    </span>
+                    <span
+                        className="stage-tag"
+                        data-stage={strategy.intervention_point}
+                    >
+                        {strategy.intervention_point}
                     </span>
                     {active && (
                         <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
@@ -159,11 +170,11 @@ function TimelineNode({
                     )}
                 </div>
 
-                <p className="mt-1 text-sm text-foreground">
+                <p className="mt-1.5 text-base text-foreground">
                     {strategy.approach}
                 </p>
 
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                     {active && !strategy.verdict && (
                         <span>{runLength(strategy)}</span>
                     )}
@@ -187,20 +198,20 @@ function TimelineNode({
                 {experiment && <Evidence experiment={experiment} />}
 
                 {strategy.verdict_note && (
-                    <p className="mt-1 text-xs text-muted-foreground/80 italic">
+                    <p className="mt-1 text-sm text-muted-foreground/80 italic">
                         “{strategy.verdict_note}”
                     </p>
                 )}
 
                 {strategy.change_reason && (
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         {CHANGE_REASON[strategy.change_reason] ??
                             strategy.change_reason}
                     </p>
                 )}
 
                 {strategy.superseded_reason && (
-                    <p className="mt-1 text-xs text-muted-foreground/80 italic">
+                    <p className="mt-1 text-sm text-muted-foreground/80 italic">
                         “{strategy.superseded_reason}”
                     </p>
                 )}
@@ -231,7 +242,7 @@ function Evidence({ experiment }: { experiment: ExperimentData }) {
         <>
             <p
                 data-testid={`experiment-evidence-${experiment.version}`}
-                className="mt-1 font-mono text-xs text-muted-foreground"
+                className="mt-1 text-sm font-semibold text-muted-foreground"
             >
                 {decided === 0
                     ? 'Not yet tested'
@@ -242,7 +253,7 @@ function Evidence({ experiment }: { experiment: ExperimentData }) {
                 <p
                     key={`${experiment.version}-${index}`}
                     data-testid={`experiment-reason-${experiment.version}-${index}`}
-                    className="mt-1 text-xs whitespace-pre-line text-muted-foreground/80 italic"
+                    className="mt-1 text-sm whitespace-pre-line text-muted-foreground/80 italic"
                 >
                     {outcome.reason}
                 </p>
@@ -253,7 +264,7 @@ function Evidence({ experiment }: { experiment: ExperimentData }) {
 
 export function SectionHeading({ children }: { children: ReactNode }) {
     return (
-        <h2 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        <h2 className="mb-3 font-display text-xl font-bold tracking-tight text-foreground">
             {children}
         </h2>
     );

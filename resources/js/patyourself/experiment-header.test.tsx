@@ -33,7 +33,10 @@ describe('ExperimentHeader', () => {
         );
 
         expect(screen.getByText(/v2/)).toBeInTheDocument();
-        expect(screen.getByText(/craving/i)).toBeInTheDocument();
+        expect(screen.getByText(/craving/i)).toHaveAttribute(
+            'data-stage',
+            'craving',
+        );
     });
 
     it('renders a planned run as day N of M', () => {
