@@ -41,7 +41,14 @@
     --spacing-header: 3.5rem; /* sticky header height, via h-header */
     --spacing-bottom-nav: 4rem; /* bottom tab-bar height, via h-bottom-nav */
 
-    /* Typography scale tuned for a calm, readable coaching UI */
+    /* Typography scale tuned for a calm, readable coaching UI.
+       Tailwind's two smallest steps are raised a notch app-wide: at its
+       defaults (12px / 14px) almost every line of the app sat at or under
+       14px, and nothing anywhere should read smaller than 12px. */
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.125rem;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.375rem;
     --text-display: 2rem;
     --text-display--line-height: 2.375rem;
     --text-display--font-weight: 600;

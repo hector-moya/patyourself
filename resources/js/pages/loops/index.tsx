@@ -51,7 +51,6 @@ export default function LoopsIndex({
             header={
                 <div className="t-head">
                     <div>
-                        <p className="t-date">Your record</p>
                         <h1 className="t-day">Loops</h1>
                     </div>
                     {intentions.length > 0 && (

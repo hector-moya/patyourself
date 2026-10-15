@@ -84,7 +84,7 @@ function OutcomeRow({ entry }: { entry: OutcomeEntryData }) {
                     {formatOccasionDay(entry.occurred_at)}
                 </span>
                 {entry.strategy_version !== null && (
-                    <span className="text-[10px] text-muted-foreground/70">
+                    <span className="text-xs text-muted-foreground/70">
                         v{entry.strategy_version}
                     </span>
                 )}

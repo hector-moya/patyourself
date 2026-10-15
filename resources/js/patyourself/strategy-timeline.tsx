@@ -148,12 +148,12 @@ function TimelineNode({
                         v{strategy.version} · {strategy.intervention_point}
                     </span>
                     {active && (
-                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                             active
                         </span>
                     )}
                     {strategy.is_under_review && (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                             ready to conclude
                         </span>
                     )}

@@ -32,7 +32,6 @@ export default function ProgressIndex({ loops, summary }: ProgressIndexProps) {
             header={
                 <div className="t-head">
                     <div>
-                        <p className="t-date">What the record shows</p>
                         <h1 className="t-day">Progress</h1>
                     </div>
                     {loops.length > 0 && (

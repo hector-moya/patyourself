@@ -65,7 +65,7 @@ export function AppRail() {
                                     data-testid="rail-inbox-badge"
                                     aria-label={`${unread} unread cues`}
                                     className={cn(
-                                        'ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-bold tabular-nums',
+                                        'ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[12px] font-bold tabular-nums',
                                         active
                                             ? 'bg-primary text-primary-foreground'
                                             : 'bg-card text-muted-foreground',

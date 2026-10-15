@@ -49,7 +49,7 @@ export function BottomNav() {
                                 <span
                                     data-testid="inbox-badge"
                                     aria-label={`${unread} unread cues`}
-                                    className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+                                    className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[12px] font-semibold text-primary-foreground"
                                 >
                                     <span aria-hidden="true">
                                         {unread > 9 ? '9+' : unread}

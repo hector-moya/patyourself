@@ -109,7 +109,7 @@ export function Anatomy({
                                     </span>
                                     {acts && (
                                         <span
-                                            className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                                            className="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium"
                                             style={{
                                                 backgroundColor: `var(--stage-${stage.accent}-soft)`,
                                                 color: `var(--stage-${stage.accent})`,
