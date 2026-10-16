@@ -4,7 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { resolvePageLayout } from '@/resolve-page-layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'PatYourSelf';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
