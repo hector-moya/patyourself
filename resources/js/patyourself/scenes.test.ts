@@ -8,7 +8,6 @@ import { ANIMATIONS } from './companion-animations';
 import {
     CHEST_CELL,
     chestSprite,
-    NODE_CELLS,
     nodeCell,
     NODE_SPRITES,
     nodeSprite,

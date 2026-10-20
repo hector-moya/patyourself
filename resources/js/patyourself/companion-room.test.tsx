@@ -701,6 +701,7 @@ describe('the woodpile', () => {
             if (i > 0) {
                 expect(h).toBeGreaterThan(heights[i - 1]);
             }
+
             expect(h).toBeLessThan(WOODPILE_MAX_H);
         });
     });
