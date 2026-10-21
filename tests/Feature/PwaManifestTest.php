@@ -32,11 +32,10 @@ class PwaManifestTest extends TestCase
         // coverage: injectRegister: null in vite.config.ts stops
         // vite-plugin-pwa from generating (and precaching) the overruled
         // register('/build/sw.js', {scope: '/build/'}) script — app.tsx
-        // registers the worker itself — and globIgnores stops vitest-only
-        // chunks (picked up by the Inertia page glob matching
-        // resources/js/pages/**/*.test.tsx) from being downloaded onto every
-        // installed device. Both would otherwise regress silently on a
-        // plugin bump.
+        // registers the worker itself — and resolve-page.ts's negative glob
+        // keeps the tests beside resources/js/pages out of the build, so no
+        // vitest-only chunk is downloaded onto an installed device. Both
+        // would otherwise regress silently on a plugin bump.
         $this->assertStringNotContainsString(
             'registerSW.js',
             $contents,
@@ -111,10 +110,11 @@ class PwaManifestTest extends TestCase
     }
 
     /**
-     * Mirrors vite.config.ts's globIgnores patterns exactly, so a future
-     * workbox/vite-plugin-pwa bump that silently stops honouring one of them
-     * — or a new vitest-only chunk shape the current patterns miss — fails
-     * this test rather than shipping to an installed device unnoticed.
+     * The chunk shapes vitest-only code took when the Inertia page glob still
+     * matched `*.test.tsx`: `<page>.test-<hash>.js`, the shared
+     * `test.<hash>.js` runtime, `<name>.fixture-<hash>.js` and magic-string.
+     * resolve-page.ts now keeps them from being built at all; this fails if
+     * one comes back, rather than shipping to an installed device unnoticed.
      */
     private function assertNoTestBundlesInPrecacheManifest(string $contents): void
     {
@@ -132,7 +132,7 @@ class PwaManifestTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression(
                     $pattern,
                     $url,
-                    "Precached URL [{$url}] looks like a vitest-only chunk — globIgnores in vite.config.ts should have excluded it."
+                    "Precached URL [{$url}] looks like a vitest-only chunk — resolve-page.ts should keep tests out of the build."
                 );
             }
         }
