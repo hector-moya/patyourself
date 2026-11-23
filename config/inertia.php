@@ -16,7 +16,10 @@ return [
     */
 
     'ssr' => [
-        'enabled' => true,
+        // Off under PHPUnit (see phpunit.xml): with `npm run dev` up, public/hot
+        // makes every page render POST to the Vite SSR endpoint, which
+        // Http::preventStrayRequests() turns into a 500 on every page test.
+        'enabled' => (bool) env('INERTIA_SSR_ENABLED', true),
         'url' => 'http://127.0.0.1:13714',
         // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
 
