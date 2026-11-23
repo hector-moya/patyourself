@@ -46,7 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // sharing the same Actions as the MCP server.
     Route::resource('loops', IntentionController::class)
         ->parameters(['loops' => 'intention'])
-        ->only(['index', 'show', 'store', 'update', 'destroy']);
+        ->only(['index', 'create', 'show', 'store', 'update', 'destroy']);
 
     // What happened, as against what the loop is. Nested under the loop rather
     // than under progress because it is about one loop and is reached from the

@@ -16,9 +16,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * Starts the next experiment on a loop from the lab record.
  *
- * Authoring a loop stays with the coach — a chain the user did not talk through
- * describes nothing. An experiment is different: the alternative to this form
- * was tinker.
+ * Only ever the next one: the first experiment is written with the loop itself,
+ * by the new-loop form or the MCP `create-loop` tool, so there is always a
+ * version here to supersede.
  */
 class ExperimentController extends Controller
 {

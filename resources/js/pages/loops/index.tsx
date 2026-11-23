@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import type { CSSProperties, FormEvent } from 'react';
 import { Fragment, useState } from 'react';
 
+import { create } from '@/actions/App/Http/Controllers/IntentionController';
 import CoachLayout from '@/layouts/coach-layout';
 import { cn } from '@/lib/utils';
 import { BottomNav } from '@/patyourself/bottom-nav';
@@ -53,13 +54,23 @@ export default function LoopsIndex({
                     <div>
                         <h1 className="t-day">Loops</h1>
                     </div>
-                    {intentions.length > 0 && (
-                        <p className="t-tally">
-                            {intentions.length}{' '}
-                            {intentions.length === 1 ? 'loop' : 'loops'}
-                            {active.length > 0 && ` · ${active.length} active`}
-                        </p>
-                    )}
+                    <div className="flex items-center gap-4">
+                        {intentions.length > 0 && (
+                            <p className="t-tally">
+                                {intentions.length}{' '}
+                                {intentions.length === 1 ? 'loop' : 'loops'}
+                                {active.length > 0 &&
+                                    ` · ${active.length} active`}
+                            </p>
+                        )}
+                        <Link
+                            href={create.url()}
+                            className="py-btn py-btn--primary py-btn--sm"
+                        >
+                            <Icon name="plus" size={16} />
+                            New loop
+                        </Link>
+                    </div>
                 </div>
             }
             flush
@@ -360,8 +371,24 @@ function EmptyState() {
                 No loops yet
             </h2>
             <p className="max-w-xs text-sm text-muted-foreground">
-                Loops are created by talking to Claude through the PatYourSelf
-                connector, then reviewed here.
+                A loop is one habit — its cue, craving, response and reward —
+                and the first thing you will try on it.
+            </p>
+            <Link
+                href={create.url()}
+                className="py-btn py-btn--primary py-btn--md mt-2"
+            >
+                Create your first loop
+            </Link>
+            <p className="max-w-xs text-xs text-muted-foreground">
+                You can also draft one with Claude through the{' '}
+                <Link
+                    href="/settings/claude"
+                    className="underline underline-offset-2 hover:text-foreground"
+                >
+                    PatYourSelf connector
+                </Link>
+                .
             </p>
         </div>
     );

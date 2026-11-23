@@ -254,11 +254,21 @@ class IntentionController extends Controller
             ])->values()->all();
     }
 
+    /**
+     * The new-loop form. A loop is written here as a chain plus its first
+     * experiment — the loop page is where the rest of it gets configured.
+     */
+    public function create(): Response
+    {
+        return Inertia::render('loops/create');
+    }
+
     public function store(StoreIntentionRequest $request, CreateIntention $create): RedirectResponse
     {
-        $create->handle($request->user(), $request->validated());
+        $intention = $create->handle($request->user(), $request->validated());
 
-        return back();
+        // Straight onto the new loop, where its actions and experiment live.
+        return to_route('loops.show', $intention);
     }
 
     public function update(UpdateIntentionRequest $request, Intention $intention, UpdateIntention $update): RedirectResponse

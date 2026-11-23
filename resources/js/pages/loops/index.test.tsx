@@ -396,5 +396,45 @@ describe('LoopsIndex', () => {
             ).toBeInTheDocument();
             expect(screen.queryByText('No loops yet')).not.toBeInTheDocument();
         });
+
+        /**
+         * The blind first-run walkthrough dead-ended here: the empty state named
+         * a connector it never linked and the app offered no other way in.
+         */
+        it('offers to create the first loop in the app', () => {
+            render(<LoopsIndex intentions={[]} filters={noFilters} />);
+
+            expect(
+                screen.getByRole('link', { name: 'Create your first loop' }),
+            ).toHaveAttribute('href', '/loops/create');
+            expect(
+                screen.getByRole('link', { name: 'PatYourSelf connector' }),
+            ).toHaveAttribute('href', '/settings/claude');
+        });
+
+        it('does not offer the first-loop prompt when filters match nothing', () => {
+            render(
+                <LoopsIndex
+                    intentions={[]}
+                    filters={{ status: 'archived', q: null }}
+                />,
+            );
+
+            expect(
+                screen.queryByRole('link', { name: 'Create your first loop' }),
+            ).not.toBeInTheDocument();
+        });
+    });
+
+    describe('new loop', () => {
+        it('always offers a new loop from the header', () => {
+            render(
+                <LoopsIndex intentions={[intention()]} filters={noFilters} />,
+            );
+
+            expect(
+                screen.getByRole('link', { name: 'New loop' }),
+            ).toHaveAttribute('href', '/loops/create');
+        });
     });
 });

@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Intention;
+use App\Models\Strategy;
+use App\Services\Scheduling\Recurrence;
 use App\Services\Workflows\WorkflowRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,6 +37,23 @@ class StoreIntentionRequest extends FormRequest
             // answer and it fails silently on `Gym`, `gimnasio` or a trailing
             // space, with nothing on screen to say why.
             'workflow' => ['sometimes', 'nullable', 'string', Rule::in(app(WorkflowRegistry::class)->names())],
+
+            // The first experiment. Optional at this boundary so the API keeps
+            // accepting a bare chain, but a loop without one can never carry an
+            // action, so the in-app form always sends it.
+            'strategy' => ['sometimes', 'array'],
+            'strategy.intervention_point' => ['required_with:strategy', 'string', Rule::in(Strategy::INTERVENTION_POINTS)],
+            'strategy.approach' => ['required_with:strategy', 'string', 'max:2000'],
+            'strategy.rationale' => ['nullable', 'string', 'max:2000'],
+
+            // The first action hangs off the first experiment, so it is refused
+            // rather than silently dropped when no experiment comes with it.
+            'action' => ['sometimes', 'array', Rule::prohibitedIf(fn (): bool => ! $this->has('strategy'))],
+            'action.title' => ['required_with:action', 'string', 'max:255'],
+            'action.kind' => ['required_with:action', 'string', Rule::in(['clock', 'anchored'])],
+            'action.time' => ['nullable', 'required_if:action.kind,clock', 'date_format:H:i'],
+            'action.recurrence' => ['nullable', 'string', Rule::in(Recurrence::tokens())],
+            'action.anchor' => ['nullable', 'required_if:action.kind,anchored', 'string', 'max:255'],
         ];
     }
 
