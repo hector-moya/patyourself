@@ -10,7 +10,7 @@ import { Icon } from '@/patyourself/primitives';
 import type { LogOutcome } from '@/patyourself/types';
 import { WorkflowRecord } from '@/patyourself/workflow-record';
 import { store as storeActionLog } from '@/routes/actions/logs';
-import { show } from '@/routes/loops';
+import { create, show } from '@/routes/loops';
 import { store as storeOccurrenceLog } from '@/routes/occurrences/logs';
 
 export interface TodaysOccasionData {
@@ -77,6 +77,35 @@ interface DashboardProps {
      * live on the client, not here.
      */
     logged_outcome_id?: number | null;
+    /**
+     * Whether the account has any loop, in any status. False only for a
+     * brand-new account, which is shown the way to its first loop instead of
+     * an empty day it has no way to fill.
+     */
+    has_loops?: boolean;
+}
+
+/**
+ * The first screen a new account sees. Said once, with one thing to do: this
+ * is not a nag — it disappears the moment a loop exists, whatever its status.
+ */
+function FirstLoop() {
+    return (
+        <section className="flex flex-col items-start gap-3">
+            <h2 className="t-sech">Start with one loop</h2>
+            <p className="text-sm text-muted-foreground">
+                Pick one habit and write down its cue, craving, response and
+                reward — then the first small thing you will try. What you
+                schedule shows up here, on the day it is due.
+            </p>
+            <Link
+                href={create.url()}
+                className="py-btn py-btn--primary py-btn--md"
+            >
+                Create your first loop
+            </Link>
+        </section>
+    );
 }
 
 /** What each verdict is called, and which token it lights up when chosen. */
@@ -150,6 +179,7 @@ export default function Dashboard({
     ready_for_verdict: readyForVerdict,
     companion,
     logged_outcome_id: loggedOutcomeId = null,
+    has_loops: hasLoops = true,
 }: DashboardProps) {
     const open = occasions.filter((occasion) => occasion.outcome === null);
     const recorded = occasions.length - open.length;
@@ -194,7 +224,9 @@ export default function Dashboard({
         >
             <div className="t-body">
                 <div className="t-col">
-                    {occasions.length === 0 ? (
+                    {occasions.length === 0 && !hasLoops ? (
+                        <FirstLoop />
+                    ) : occasions.length === 0 ? (
                         // A day with nothing scheduled is a normal day, not an
                         // empty one. Stated as a fact, with nothing to act on.
                         <p className="text-sm text-muted-foreground">

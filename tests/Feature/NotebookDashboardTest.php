@@ -62,6 +62,35 @@ class NotebookDashboardTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('dashboard'));
     }
 
+    public function test_a_brand_new_account_is_flagged_as_having_no_loops(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page->where('has_loops', false));
+    }
+
+    public function test_a_paused_loop_still_counts_as_having_loops(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+        Intention::factory()->for($user)->create(['status' => Intention::STATUS_PAUSED]);
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page->where('has_loops', true));
+    }
+
+    public function test_another_users_loops_do_not_count(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+        Intention::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page->where('has_loops', false));
+    }
+
     public function test_it_separates_what_is_due_now_from_what_is_later_today(): void
     {
         $user = User::factory()->create(['timezone' => 'UTC']);

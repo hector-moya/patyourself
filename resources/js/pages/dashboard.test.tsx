@@ -114,6 +114,30 @@ afterEach(() => {
 });
 
 describe('Dashboard', () => {
+    /**
+     * The blind first-run walkthrough landed here on "Nothing due today." with
+     * no way forward. A brand-new account is pointed at its first loop.
+     */
+    it('points a brand-new account at its first loop', () => {
+        renderDashboard({ has_loops: false });
+
+        expect(
+            screen.getByRole('link', { name: 'Create your first loop' }),
+        ).toHaveAttribute('href', '/loops/create');
+        expect(
+            screen.queryByText('Nothing due today.'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('keeps a quiet day quiet for an account that already has loops', () => {
+        renderDashboard({ has_loops: true });
+
+        expect(screen.getByText('Nothing due today.')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', { name: 'Create your first loop' }),
+        ).not.toBeInTheDocument();
+    });
+
     it('names the day', () => {
         renderDashboard();
 

@@ -325,4 +325,19 @@ describe('ProgressIndex', () => {
             screen.getByText(/view your loops/i).closest('a'),
         ).toHaveAttribute('href', '/loops');
     });
+
+    /**
+     * The empty state used to name the Claude connector as the only way in,
+     * never linked. The in-app path leads; the connector is the alternative.
+     */
+    it('offers to create a loop in the app from the empty state', () => {
+        renderProgress([]);
+
+        expect(
+            screen.getByRole('link', { name: 'Create a loop' }),
+        ).toHaveAttribute('href', '/loops/create');
+        expect(
+            screen.getByRole('link', { name: 'PatYourSelf connector' }),
+        ).toHaveAttribute('href', '/settings/claude');
+    });
 });

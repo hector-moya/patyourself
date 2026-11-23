@@ -39,4 +39,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // because `export.show` is gated on `verified` too, and a page whose only
     // two links answer 403 would be worse than no page.
     Route::inertia('settings/record', 'settings/record')->name('record.edit');
+
+    // How to wire Claude to the MCP endpoint. Static: the server URL is read
+    // off the browser's own origin, which is the one host it can never get
+    // wrong, rather than off APP_URL baked in at route-cache time.
+    Route::inertia('settings/claude', 'settings/claude')->name('claude.edit');
 });

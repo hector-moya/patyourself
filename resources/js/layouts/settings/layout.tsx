@@ -6,6 +6,7 @@ import CoachLayout from '@/layouts/coach-layout';
 import { cn, toUrl } from '@/lib/utils';
 import { BottomNav } from '@/patyourself/bottom-nav';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editClaude } from '@/routes/claude';
 import { edit as editNotifications } from '@/routes/notifications';
 import { edit } from '@/routes/profile';
 import { edit as editRecord } from '@/routes/record';
@@ -42,6 +43,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Your record',
         href: editRecord(),
+        icon: null,
+    },
+    {
+        title: 'Claude connector',
+        href: editClaude(),
         icon: null,
     },
 ];

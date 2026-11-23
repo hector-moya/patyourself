@@ -73,6 +73,7 @@ describe('SettingsLayout', () => {
             'Timezone',
             'Appearance',
             'Your record',
+            'Claude connector',
         ]) {
             expect(sections).toHaveTextContent(section);
         }

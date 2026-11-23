@@ -67,6 +67,10 @@ class NotebookController extends Controller
                 ->map(fn (TodaysOccasion $occasion): array => $this->occasionPayload($occasion, $activeLoops, $timezone))
                 ->values()->all(),
             'ready_for_verdict' => $this->readyForVerdict($activeLoops),
+            // Whether the account has any loop at all, in any status. Only a
+            // brand-new account is pointed at its first loop; a quiet day for
+            // someone with paused loops is still just a quiet day.
+            'has_loops' => $activeLoops->isNotEmpty() || $user->intentions()->exists(),
             // Blob rides along in the corner. Derived, so it costs a read and
             // there is nothing on this screen to keep in step with it.
             'companion' => $companion->forUser($user)->toArray(),

@@ -177,12 +177,33 @@ function EmptyState() {
     return (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-8 text-center">
             <p className="text-sm text-muted-foreground">
-                No active loops yet. New loops are created by talking to Claude
-                through the PatYourSelf connector.
+                No active loops yet. Progress shows up here once a loop is
+                running.
             </p>
-            <Link href="/loops" className="text-sm font-medium text-primary">
-                View your loops
-            </Link>
+            <div className="flex items-center gap-4">
+                <Link
+                    href="/loops/create"
+                    className="text-sm font-medium text-primary"
+                >
+                    Create a loop
+                </Link>
+                <Link
+                    href="/loops"
+                    className="text-sm font-medium text-muted-foreground"
+                >
+                    View your loops
+                </Link>
+            </div>
+            <p className="text-xs text-muted-foreground">
+                You can also draft one with Claude through the{' '}
+                <Link
+                    href="/settings/claude"
+                    className="underline underline-offset-2 hover:text-foreground"
+                >
+                    PatYourSelf connector
+                </Link>
+                .
+            </p>
         </div>
     );
 }
