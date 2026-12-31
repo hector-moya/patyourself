@@ -10,11 +10,28 @@ use App\Models\Summary;
 use App\Models\User;
 use App\Services\Export\RecordExport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Tests\TestCase;
 
 class RecordExportTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** Where the record keeps a time. */
+    private const EVERY_TIME = [
+        'exported_at',
+        'loops.0.created_at',
+        'loops.0.strategies.0.review_at',
+        'loops.0.strategies.0.created_at',
+        'loops.0.actions.0.series_started_at',
+        'loops.0.actions.0.occurrences.0.scheduled_for',
+        'loops.0.actions.0.occurrences.0.fired_at',
+        'loops.0.actions.0.occurrences.0.outcome.logged_at',
+        'loops.0.notes.0.noted_at',
+        'loops.0.reflections.0.window_start',
+        'loops.0.reflections.0.window_end',
+        'loops.0.reflections.0.created_at',
+    ];
 
     public function test_it_carries_a_failure_reason_out_byte_for_byte(): void
     {
@@ -220,6 +237,58 @@ class RecordExportTest extends TestCase
         $this->assertNull($action['anchor']);
     }
 
+    /**
+     * Half past seven in the morning in Brisbane is still the evening before in
+     * UTC, so a record written in UTC puts the breakfast on the wrong day.
+     *
+     * Every time is listed rather than one, because each is copied out on its
+     * own line and any of them could be missed.
+     */
+    public function test_every_time_is_on_the_users_own_clock(): void
+    {
+        $this->travelTo('2026-12-31T21:30:00+00:00');
+        $user = User::factory()->create(['timezone' => 'Australia/Brisbane']);
+        $this->recordWithEveryTime($user);
+
+        $record = app(RecordExport::class)->forUser($user);
+
+        $this->assertSame(
+            array_fill_keys(self::EVERY_TIME, '2027-01-01T07:30:00+10:00'),
+            $this->timesIn($record),
+        );
+    }
+
+    /** The offset belongs to the day it names, not to the day of the export. */
+    public function test_a_time_keeps_the_offset_its_own_day_had(): void
+    {
+        $user = User::factory()->create(['timezone' => 'Australia/Melbourne']);
+        $loop = Intention::factory()->for($user)->create();
+        foreach (['2026-07-01T21:30:00+00:00', '2026-12-31T21:30:00+00:00'] as $moment) {
+            Note::factory()->for($loop, 'intention')->create(['noted_at' => $moment]);
+        }
+
+        $record = app(RecordExport::class)->forUser($user);
+
+        $this->assertSame(
+            ['2026-07-02T07:30:00+10:00', '2027-01-01T08:30:00+11:00'],
+            array_column($record['loops'][0]['notes'], 'noted_at'),
+        );
+    }
+
+    public function test_without_a_timezone_every_time_is_in_the_apps_own(): void
+    {
+        $this->travelTo('2026-12-31T21:30:00+00:00');
+        $user = User::factory()->create(['timezone' => null]);
+        $this->recordWithEveryTime($user);
+
+        $record = app(RecordExport::class)->forUser($user);
+
+        $this->assertSame(
+            array_fill_keys(self::EVERY_TIME, '2026-12-31T21:30:00+00:00'),
+            $this->timesIn($record),
+        );
+    }
+
     public function test_an_empty_account_produces_a_valid_document(): void
     {
         $user = User::factory()->create();
@@ -229,5 +298,47 @@ class RecordExportTest extends TestCase
         $this->assertSame([], $record['loops']);
         $this->assertSame($user->email, $record['user']['email']);
         $this->assertNotEmpty($record['exported_at']);
+    }
+
+    /** One of everything that carries a time, all of them now. */
+    private function recordWithEveryTime(User $user): void
+    {
+        $loop = Intention::factory()->for($user)->create();
+        $strategy = Strategy::factory()->for($loop, 'intention')->create(['review_at' => now()]);
+        $action = Action::factory()->for($loop, 'intention')->create([
+            'strategy_id' => $strategy->id,
+            'series_started_at' => now(),
+        ]);
+        $action->occurrences()->delete();
+        $action->occurrences()->create(['scheduled_for' => now(), 'fired_at' => now()])
+            ->log()->create([
+                'user_id' => $user->id,
+                'action_id' => $action->id,
+                'outcome' => 'completed',
+                'logged_at' => now(),
+            ]);
+        Note::factory()->for($loop, 'intention')->create(['noted_at' => now()]);
+        $loop->summaries()->create([
+            'user_id' => $user->id,
+            'scope' => Summary::SCOPE_INTENTION,
+            'content' => 'the mornings hold',
+            'window_start' => now(),
+            'window_end' => now(),
+            'events_count' => 1,
+        ]);
+    }
+
+    /**
+     * Every value in the record that is a time, by where it sits.
+     *
+     * @param  array<string, mixed>  $record
+     * @return array<string, string>
+     */
+    private function timesIn(array $record): array
+    {
+        return array_filter(
+            Arr::dot($record),
+            fn (mixed $value): bool => is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}T/', $value) === 1,
+        );
     }
 }
