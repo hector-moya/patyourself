@@ -6,6 +6,7 @@ use App\Services\Export\JsonRecordFormatter;
 use App\Services\Export\MarkdownRecordFormatter;
 use App\Services\Export\RecordExport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Date;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -36,7 +37,8 @@ class ExportController extends Controller
             ? $this->markdown->render($record)
             : $this->json->render($record);
 
-        $filename = 'patyourself-'.now()->format('Y-m-d').($markdown ? '.md' : '.json');
+        $day = Date::parse($record['exported_at'])->format('Y-m-d');
+        $filename = "patyourself-{$day}".($markdown ? '.md' : '.json');
 
         return response()->streamDownload(
             function () use ($body): void {

@@ -6,6 +6,7 @@ use App\Models\Action;
 use App\Models\Intention;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ExportEndpointTest extends TestCase
@@ -93,5 +94,42 @@ class ExportEndpointTest extends TestCase
         $response->assertOk();
         $record = json_decode($response->streamedContent(), true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame([], $record['loops']);
+    }
+
+    /**
+     * Nine in the morning on New Year's Day in Melbourne is still the year
+     * before in UTC, and a file named for yesterday looks like the wrong one.
+     */
+    #[DataProvider('formats')]
+    public function test_the_file_is_named_for_the_day_it_is_for_the_user(string $format, string $filename): void
+    {
+        $this->travelTo('2026-12-31T22:00:00+00:00');
+        $user = User::factory()->create(['timezone' => 'Australia/Melbourne']);
+
+        $response = $this->actingAs($user)->get(route('export.show', ['format' => $format]));
+
+        $this->assertStringContainsString("filename={$filename}", $response->headers->get('content-disposition'));
+        $this->assertStringContainsString('2027-01-01T09:00:00+11:00', $response->streamedContent());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function formats(): array
+    {
+        return [
+            'JSON' => ['json', 'patyourself-2027-01-01.json'],
+            'Markdown' => ['md', 'patyourself-2027-01-01.md'],
+        ];
+    }
+
+    public function test_without_a_timezone_the_file_is_named_for_the_day_in_the_apps_own(): void
+    {
+        $this->travelTo('2026-12-31T22:00:00+00:00');
+        $user = User::factory()->create(['timezone' => null]);
+
+        $response = $this->actingAs($user)->get(route('export.show'));
+
+        $this->assertStringContainsString('patyourself-2026-12-31.json', $response->headers->get('content-disposition'));
     }
 }

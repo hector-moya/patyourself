@@ -46,7 +46,9 @@ final readonly class RecordExport
             ->get();
 
         return [
-            'exported_at' => Carbon::now()->toIso8601String(),
+            // On the user's own clock: the file is named for this day, and in
+            // UTC a morning in Melbourne is still the day before.
+            'exported_at' => Carbon::now($user->timezone ?? (string) config('app.timezone'))->toIso8601String(),
             'user' => [
                 'name' => $user->name,
                 'email' => $user->email,
