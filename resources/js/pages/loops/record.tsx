@@ -222,7 +222,7 @@ function Lede({
                     <p className="d-prov">
                         {[
                             skipped > 0 && `${skipped} skipped, not counted`,
-                            comparison(progress, previousVersion),
+                            comparison(loop.version, progress, previousVersion),
                             running && `${progress.streak.length} in a row`,
                             progress.last_logged_at !== null &&
                                 `last recorded ${formatOccasionDay(progress.last_logged_at)}`,
@@ -248,14 +248,22 @@ function Lede({
  *
  * Never invents a comparison. With one version there is nothing to compare
  * against, and a flat delta against zero would read as an improvement that no
- * evidence supports.
+ * evidence supports. A later version can be in the same place, when none before
+ * it decided anything, and is not called the first for it.
  */
 function comparison(
+    version: RecordLoopData['version'],
     progress: RecordProgress,
     previous: RecordProps['previous_version'],
 ): string {
+    if (version === null) {
+        return 'no experiment running';
+    }
+
     if (previous === null) {
-        return 'first version, nothing to compare against yet';
+        return version === 1
+            ? 'first version, nothing to compare against yet'
+            : 'no result from an earlier version to compare against';
     }
 
     const mine = progress.completion_rate ?? 0;

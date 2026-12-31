@@ -114,7 +114,11 @@ function comparison(loop: LoopProgressCard): string {
     }
 
     if (loop.previous_version === null) {
-        return 'first version · nothing to compare against yet';
+        // Also null when versions came before this one and none of them decided
+        // anything, which does not make this one the first.
+        return loop.version === 1
+            ? 'first version · nothing to compare against yet'
+            : 'no result from an earlier version to compare against';
     }
 
     const { version, rate } = loop.previous_version;

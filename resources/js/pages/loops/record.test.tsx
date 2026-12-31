@@ -121,6 +121,29 @@ describe('LoopRecord', () => {
         ).toBeInTheDocument();
     });
 
+    /**
+     * A second version is not a first one because the version before it was
+     * never tested. The meta line above says "v2", so the page would be
+     * contradicting itself.
+     */
+    it('does not call a later version the first one', () => {
+        renderRecord({ loop: loop({ version: 2 }) });
+
+        expect(screen.queryByText(/first version/i)).toBeNull();
+        expect(
+            screen.getByText(/no result from an earlier version to compare/i),
+        ).toBeInTheDocument();
+    });
+
+    it('calls nothing a first version when no experiment is running', () => {
+        renderRecord({
+            loop: loop({ version: null, day_of_experiment: null }),
+        });
+
+        expect(screen.queryByText(/first version/i)).toBeNull();
+        expect(screen.getByText(/no experiment running/i)).toBeInTheDocument();
+    });
+
     it('compares against the version it replaced when there is one', () => {
         renderRecord({ previous_version: { version: 1, rate: 43 } });
 

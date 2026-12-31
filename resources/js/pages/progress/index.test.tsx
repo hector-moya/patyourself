@@ -147,7 +147,7 @@ describe('ProgressIndex', () => {
         });
 
         it('offers no comparison for a first version', () => {
-            renderProgress([card({ previous_version: null })]);
+            renderProgress([card({ version: 1, previous_version: null })]);
 
             expect(
                 screen.getByText(/first version · nothing to compare against/i),
