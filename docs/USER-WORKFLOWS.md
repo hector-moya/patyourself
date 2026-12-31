@@ -10,7 +10,7 @@ it covers is included here.
 
 **Expected results come from reading the code.** The Result column says what happened when each one was
 walked in Chrome on 2026-12-31 against the local site. G1, G2, G3, G4, G5, G6, G7,
-G9, G10, G11, G17, G20, G25, G26 and G28 were fixed after that run.
+G9, G10, G11, G17, G20, G21, G22, G23, G24, G25, G26 and G28 were fixed after that run.
 
 ## How to read it
 
@@ -35,9 +35,9 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | A1 | Arrive on the landing page | Ready | Pass |
 | A2 | Create an account | Ready | Pass |
 | A3 | Verify the email address | Ready | Pass |
-| A4 | Log in | Ready | Pass. G22 on the 6th quick try |
-| A5 | Log out | Ready | Pass. G21 |
-| A6 | Reset a forgotten password | Ready | Pass. G23 |
+| A4 | Log in | Ready | Pass. G22 on the 6th quick try, fixed and rechecked the same day |
+| A5 | Log out | Ready | Pass. G21 fixed and rechecked the same day |
+| A6 | Reset a forgotten password | Ready | Pass. G23 fixed and rechecked the same day |
 | A7 | Log in with two-factor | Ready, after I3 | Pass |
 | A8 | Log in with a passkey | Manual, S2 | Not run, needs a person |
 | A9 | Be turned away when not allowed | Ready | Pass, 11 pages |
@@ -112,7 +112,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
-| I1 | Update name and email | Ready | Pass. G24 |
+| I1 | Update name and email | Ready | Pass. G24 fixed and rechecked the same day |
 | I2 | Change password | Ready | Pass |
 | I3 | Turn two-factor on and off | Ready | Pass |
 | I4 | Add and remove a passkey | Manual, S2 | Not run, needs a person |
@@ -195,8 +195,8 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G26** | **Fixed:** the list says that only the newest are shown. The limit of 100 stays. "Show everything further back" stops at 100 rows without saying so. The test account had 819 | `CatchUpController.php:28,53` | E6 |
 | **G10** | **Fixed** with the tab bar. There is still no back button, on purpose: two screens lead here. The exercise history screen has no back button, and no tab bar at phone width, so it is a dead end there | `training/progression.tsx:46` | K4, M2 |
 | **G11** | **Fixed.** Saving the timezone shows no confirmation. Profile, password and reminders all do | `TimezoneController.php:54,76` | I5 |
-| **G24** | Changing the email address locks the person out of the app until they verify, but no email is sent. They have to press resend | Profile update | I1 |
-| **G22** | The 6th quick login shows a bare "429 Too Many Requests" with no guidance | `FortifyServiceProvider.php` | A4 |
+| **G24** | **Fixed:** the link goes out with the change, and the message says so. Changing the email address locks the person out of the app until they verify, but no email is sent. They have to press resend | Profile update | I1 |
+| **G22** | **Fixed:** any form sent too often stays open and says how many seconds to wait. The 6th quick login shows a bare "429 Too Many Requests" with no guidance | `FortifyServiceProvider.php` | A4 |
 | **G12** | "Completed" is a filter on Loops, but neither the app nor Claude can set it | `loops/index.tsx:25` | C3 |
 | **G13** | People cannot add their own exercises. The catalogue supports it and nothing writes one | `Exercise.php:66` | K2 |
 
@@ -218,8 +218,8 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 
 | ID | What | Where | Seen in |
 | --- | --- | --- | --- |
-| **G21** | After logging out, the browser's Back button shows the last private page until it is reloaded | Inertia history is not encrypted | A5 |
-| **G23** | Forgot password says "We can't find a user with that email address.", which reveals who has an account | Fortify default text | A6 |
+| **G21** | **Fixed** by encrypting the history. Pressing Back several times shows the login form, sometimes with the old path left in the address bar. After logging out, the browser's Back button shows the last private page until it is reloaded | Inertia history is not encrypted | A5 |
+| **G23** | **Fixed** for password reset. Sign-up still tells, because it has to refuse an address that is taken. Forgot password says "We can't find a user with that email address.", which reveals who has an account | Fortify default text | A6 |
 | **G30** | Email links record the outcome as soon as they are opened. Mail scanners that open links could record one by themselves. **A risk from the design; not seen happening** | `QuickLogController.php` | H5 |
 
 **Small things:** Blob "put together a axe" and "a planks". The arrow on a gym action sits on its own line
@@ -297,12 +297,12 @@ grep -o 'https\?://[^ "<>]*email/verify/[^ "<>]*' storage/logs/laravel.log | tai
 
 ### A5. Log out
 - **Steps:** **Settings → Log out**, under the settings list.
-- **Expect:** logged out. Opening `/dashboard`, or pressing Back and reloading, asks for login.
+- **Expect:** logged out. Opening `/dashboard`, or pressing Back, asks for login.
 
 ### A6. Reset a forgotten password
 - **Needs:** logged out.
 - **Steps:** login page → **Forgot your password?** → enter the email → **Email password reset link** → open the link from the log → new password twice → **Reset password**.
-- **Expect:** a "sent" message, the email address shown read-only on the reset page, then login with a success message. The new password works and the old one does not.
+- **Expect:** "If that address has an account, a password reset link is on its way.", the same for any address. Then the email address shown read-only on the reset page, then login with a success message. The new password works and the old one does not.
 - **Also try:** an unknown email, and using the same link twice.
 
 ### A7. Log in with two-factor
@@ -529,7 +529,7 @@ IDs here start with R, so they do not clash with the gaps above.
 
 ### I1. Update name and email
 - **Steps:** **Settings → Profile** → change the name → **Save**. Then change the email.
-- **Expect:** "Profile updated." A new email becomes unverified, with a link to send the verification email again, and the main screens ask for verification until it is done.
+- **Expect:** "Profile updated." A new email becomes unverified and is sent a verification link, which can be sent again, and the main screens ask for verification until it is done.
 - **Also try:** an email already in use.
 
 ### I2. Change password
