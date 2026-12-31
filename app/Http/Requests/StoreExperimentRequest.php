@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\FormMessages;
 use App\Models\Strategy;
 use App\Services\Scheduling\Recurrence;
 use Illuminate\Foundation\Http\FormRequest;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Rule;
 
 class StoreExperimentRequest extends FormRequest
 {
+    use FormMessages;
+
     public function authorize(): bool
     {
         return true; // ownership is enforced in the controller via the IntentionPolicy
@@ -47,6 +50,18 @@ class StoreExperimentRequest extends FormRequest
             'action_time' => ['nullable', 'required_if:action_kind,clock', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
             'action_recurrence' => ['nullable', Rule::in(Recurrence::tokens())],
             'action_anchor' => ['nullable', 'required_if:action_kind,anchored', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            ...$this->actionMessages('action_'),
+            'approach.required' => __('Say what you will try.'),
+            'review_after_days.max' => __('Keep it to a year: :max days at most.'),
         ];
     }
 }

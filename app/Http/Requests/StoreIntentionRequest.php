@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\FormMessages;
 use App\Models\Intention;
 use App\Models\Strategy;
 use App\Services\Scheduling\Recurrence;
@@ -14,6 +15,8 @@ use Illuminate\Validation\Rule;
  */
 class StoreIntentionRequest extends FormRequest
 {
+    use FormMessages;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -54,6 +57,18 @@ class StoreIntentionRequest extends FormRequest
             'action.time' => ['nullable', 'required_if:action.kind,clock', 'date_format:H:i'],
             'action.recurrence' => ['nullable', 'string', Rule::in(Recurrence::tokens())],
             'action.anchor' => ['nullable', 'required_if:action.kind,anchored', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            ...$this->loopMessages(),
+            ...$this->actionMessages('action.'),
+            'strategy.approach.required_with' => __('Say what you will try.'),
         ];
     }
 

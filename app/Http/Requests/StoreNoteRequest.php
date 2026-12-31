@@ -24,6 +24,16 @@ class StoreNoteRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'body.required' => __('Write something first.'),
+        ];
+    }
+
     protected function prepareForValidation(): void
     {
         // Guard against a whitespace-only note without altering what gets stored:

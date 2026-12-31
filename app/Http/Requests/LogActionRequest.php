@@ -38,4 +38,14 @@ class LogActionRequest extends FormRequest
             'metadata' => ['nullable', 'array'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'reason.required' => __('Say what got in the way.'),
+        ];
+    }
 }

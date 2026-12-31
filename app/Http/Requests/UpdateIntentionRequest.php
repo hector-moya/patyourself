@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\FormMessages;
 use App\Models\Intention;
 use App\Services\Workflows\WorkflowRegistry;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
  */
 class UpdateIntentionRequest extends FormRequest
 {
+    use FormMessages;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -37,5 +40,13 @@ class UpdateIntentionRequest extends FormRequest
             // space, with nothing on screen to say why.
             'workflow' => ['sometimes', 'nullable', 'string', Rule::in(app(WorkflowRegistry::class)->names())],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->loopMessages();
     }
 }

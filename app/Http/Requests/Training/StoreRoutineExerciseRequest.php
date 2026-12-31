@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Training;
 
+use App\Concerns\FormMessages;
 use App\Models\Exercise;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,6 +15,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StoreRoutineExerciseRequest extends FormRequest
 {
+    use FormMessages;
+
     public function authorize(): bool
     {
         return true; // ownership is enforced in the controller via the ActionPolicy
@@ -41,5 +44,13 @@ class StoreRoutineExerciseRequest extends FormRequest
             'target_sets' => ['required', 'integer', 'min:1'],
             'target_reps' => ['required', 'integer', 'min:1'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->targetMessages();
     }
 }

@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\FormMessages;
 use App\Services\Scheduling\Recurrence;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreActionRequest extends FormRequest
 {
+    use FormMessages;
+
     public function authorize(): bool
     {
         return true; // ownership is enforced in the controller via the IntentionPolicy
@@ -28,5 +31,13 @@ class StoreActionRequest extends FormRequest
             'recurrence' => ['nullable', Rule::in(Recurrence::tokens())],
             'anchor' => ['nullable', 'required_if:kind,anchored', 'string', 'max:255'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->actionMessages();
     }
 }

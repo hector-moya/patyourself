@@ -46,4 +46,14 @@ class StorePerformedSetRequest extends FormRequest
             'weight' => ['nullable', 'numeric', 'min:0'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'reps.required' => __('Enter the reps.'),
+        ];
+    }
 }

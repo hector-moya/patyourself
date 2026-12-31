@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\FormMessages;
 use App\Services\Scheduling\Recurrence;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Validator;
 
 class RescheduleActionRequest extends FormRequest
 {
+    use FormMessages;
+
     public function authorize(): bool
     {
         return true; // ownership is enforced in the controller via the ActionPolicy
@@ -34,7 +37,7 @@ class RescheduleActionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['sometimes', 'string', 'max:255'],
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'kind' => ['sometimes', 'in:clock,anchored'],
             // A date input is rendered only for the cadences where a day
@@ -50,6 +53,14 @@ class RescheduleActionRequest extends FormRequest
             'recurrence' => ['nullable', Rule::in(Recurrence::tokens())],
             'anchor' => ['nullable', 'required_if:kind,anchored', 'string', 'max:255'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->actionMessages();
     }
 
     /**
