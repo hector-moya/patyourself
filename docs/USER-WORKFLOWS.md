@@ -9,7 +9,8 @@ whatever comes next). `docs/UAT.md` is the earlier checklist from the first-run 
 it covers is included here.
 
 **Expected results come from reading the code.** The Result column says what happened when each one was
-walked in Chrome on 2026-12-31 against the local site. G2, G7, G20 and G25 were fixed after that run.
+walked in Chrome on 2026-12-31 against the local site. G2, G4, G5, G7, G11, G17,
+G20, G25 and G28 were fixed after that run.
 
 ## How to read it
 
@@ -82,8 +83,8 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
-| F1 | Give a verdict at the review date | Setup, S5 | Partial, G5 |
-| F2 | End an experiment early | Ready | Partial, G5, G28 |
+| F1 | Give a verdict at the review date | Setup, S5 | Partial, G5. Fixed and rechecked the same day |
+| F2 | End an experiment early | Ready | Partial, G5, G28. Fixed and rechecked the same day |
 | F3 | Start the next experiment, same cadence | Ready | **Fail**, G2. Fixed and rechecked the same day |
 | F4 | Start the next experiment, new cadence | Ready | Pass. G14 |
 | F5 | Compare past experiments | Ready | Pass. G18 |
@@ -92,7 +93,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
-| R1 | Read overall progress | Ready | Partial, G17, G8, G9 |
+| R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day |
 | R2 | Read one loop's record | Ready | Partial, G8 |
 | R3 | Keep a note | Ready | Pass. G14 |
 | R4 | Export everything | Ready | Pass. G19. Both formats fetched in the page, not saved as files |
@@ -115,7 +116,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | I2 | Change password | Ready | Pass |
 | I3 | Turn two-factor on and off | Ready | Pass |
 | I4 | Add and remove a passkey | Manual, S2 | Not run, needs a person |
-| I5 | Change timezone | Ready | **Fail**, G20, G11. G20 fixed and rechecked the same day |
+| I5 | Change timezone | Ready | **Fail**, G20, G11. Fixed and rechecked the same day |
 | I6 | Change appearance | Ready | Pass |
 | I7 | Read the Claude connector page | Ready | Pass |
 | I8 | Delete the account | Ready, throwaway account only | Cancel passes. Deletion not run, waiting for a go-ahead |
@@ -139,7 +140,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | --- | --- | --- | --- |
 | K1 | Turn a loop into a gym loop | Ready | Pass |
 | K2 | Build a routine | Setup, S6 | Pass. G13 |
-| K3 | Record a session | Setup, S6 | Partial, G4, G14 |
+| K3 | Record a session | Setup, S6 | Partial, G4, G14. G4 fixed and rechecked the same day |
 | K4 | Look back at one exercise | Setup, S6 | Partial, G10 |
 
 ### L. Claude connector
@@ -179,21 +180,21 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G20** | **Fixed**, but schedules it already moved stay where they are. **Changing timezone skips any schedule that has not started yet.** The page says every future occasion moves. Going Brisbane, New York, Brisbane left an 08:47 action at 23:47, with no message | `TimezoneController.php:75-80` | I5 |
 | **G1** | **A loop cannot be edited, paused, archived or deleted in the app.** The routes exist and accept all of it, and two specs assume the app does it (`2026-08-24-mcp-create-loop`, `2026-08-30-writable-notebook`). The loop page only sends "activate" and the workflow choice. An archived loop also has no way back, because Activate shows for paused loops only | `IntentionController.php:274,283`, `loops/show.tsx:168` | C6, C7 |
 | **G7** | **Fixed.** **Opening an unread cue bounces back to the inbox.** The cue is marked read, the loop page flashes, then the inbox returns. 3 of 3. Cues already read open normally | `inbox.tsx:113` | H2 |
-| **G17** | **The Progress headline is wrong once a loop has a second version.** It says "Of every occasion you have decided" but counts running versions only. It showed 18 of 20 held and 0 skipped when the account had 30 of 37 and 1 skipped | `ProgressController.php:101-108`, `progress/index.tsx` | R1 |
+| **G17** | **Fixed** by wording: the line now says "In what you are running now". The figures were meant to cover running versions. **The Progress headline is wrong once a loop has a second version.** It says "Of every occasion you have decided" but counts running versions only. It showed 18 of 20 held and 0 skipped when the account had 30 of 37 and 1 skipped | `ProgressController.php:101-108`, `progress/index.tsx` | R1 |
 
 ### Missing feedback or dead ends
 
 | ID | What | Where | Seen in |
 | --- | --- | --- | --- |
-| **G4** | Logging from the gym session screen shows no confirmation. The form stays as it was, and a second press is refused with nothing shown. The outcome is stored once | `training/session.tsx:92`, `verdict-form.tsx:85`, `OccurrenceLogController.php:25` | K3 |
-| **G5** | A verdict and its note leave no trace on the page once given, until a newer version replaces that one | `experiment-header.tsx:109` | F1, F2 |
-| **G28** | A second verdict from another tab is refused, but its message sits on a form that disappears at the same moment. The person believes it was saved | `conclude-experiment-form.tsx:70` | F2 |
+| **G4** | **Fixed:** the outcome replaces the form, and a refused second press says so. Logging from the gym session screen shows no confirmation. The form stays as it was, and a second press is refused with nothing shown. The outcome is stored once | `training/session.tsx:92`, `verdict-form.tsx:85`, `OccurrenceLogController.php:25` | K3 |
+| **G5** | **Fixed:** the experiment card shows both, and a message confirms the save. A verdict and its note leave no trace on the page once given, until a newer version replaces that one | `experiment-header.tsx:109` | F1, F2 |
+| **G28** | **Fixed:** a message says it was not saved. A second verdict from another tab is refused, but its message sits on a form that disappears at the same moment. The person believes it was saved | `conclude-experiment-form.tsx:70` | F2 |
 | **G3** | The email's "the strategy didn't hold" link opens the loop page, which has no way to log | `ActionDueNotification.php:81` | H5 |
 | **G6** | The page after an email log says "You can change this in the app." Outcomes cannot be changed | `quick-log.blade.php:56` | H5 |
 | **G16** | A cue-anchored action opens again after each log. That is deliberate and tested, but "N left" then never reaches 0 and the finished message never shows for that person | `TodaysOccasions.php:78-92`, `dashboard.tsx:259` | E5 |
 | **G26** | "Show everything further back" stops at 100 rows without saying so. The test account had 819 | `CatchUpController.php:28,53` | E6 |
 | **G10** | The exercise history screen has no back button, and no tab bar at phone width, so it is a dead end there | `training/progression.tsx:46` | K4, M2 |
-| **G11** | Saving the timezone shows no confirmation. Profile, password and reminders all do | `TimezoneController.php:54,76` | I5 |
+| **G11** | **Fixed.** Saving the timezone shows no confirmation. Profile, password and reminders all do | `TimezoneController.php:54,76` | I5 |
 | **G24** | Changing the email address locks the person out of the app until they verify, but no email is sent. They have to press resend | Profile update | I1 |
 | **G22** | The 6th quick login shows a bare "429 Too Many Requests" with no guidance | `FortifyServiceProvider.php` | A4 |
 | **G12** | "Completed" is a filter on Loops, but neither the app nor Claude can set it | `loops/index.tsx:25` | C3 |
@@ -447,14 +448,12 @@ All on the loop page, under **Actions**.
 ### F1. Give a verdict at the review date
 - **Needs:** S5.
 - **Steps:** Today → "Ready for a verdict" → **Give it a verdict** → choose → **Record the verdict**.
-- **Expect:** Today and the Loops card both ask for it. "It did not hold" needs a note. Afterwards the prompt is gone from both, and the version keeps running until the next one starts.
-- **Watch:** G5.
+- **Expect:** Today and the Loops card both ask for it. "It did not hold" needs a note. Afterwards the prompt is gone from both, and the version keeps running until the next one starts. Its card shows the verdict and the note.
 
 ### F2. End an experiment early
 - **Steps:** loop page → **Loop settings → End this experiment early** → choose → **Record the verdict**.
-- **Expect:** the section disappears and the loop keeps running.
-- **Also try:** two tabs both giving a verdict. The second is refused with a message.
-- **Watch:** G5.
+- **Expect:** "Verdict recorded." The section disappears, the card shows the verdict, and the loop keeps running.
+- **Also try:** two tabs both giving a verdict. The second is refused with a message, and the card keeps the first.
 
 ### F3. Start the next experiment, same cadence
 - **Steps:** **Loop settings → Start the next experiment** → pick a stage, write the approach, why, why the old one is being replaced, and days to review → **Keep the current cadence** → **Start this experiment**.
@@ -478,7 +477,7 @@ IDs here start with R, so they do not clash with the gaps above.
 
 ### R1. Read overall progress
 - **Steps:** open **Progress**.
-- **Expect:** a sentence with held out of decided, then decided, skipped and versions running. One card per active loop, which opens that loop's record. Paused and archived loops are not shown. Loops with nothing decided sit under "Nothing to show yet".
+- **Expect:** a sentence with held out of decided for the versions running now, then decided, skipped and versions running. One card per active loop, which opens that loop's record. Paused and archived loops are not shown. Loops with nothing decided sit under "Nothing to show yet".
 - **Watch:** G8 (log only skips), G9 (needs three loops ahead).
 
 ### R2. Read one loop's record
@@ -549,8 +548,7 @@ IDs here start with R, so they do not clash with the gaps above.
 
 ### I5. Change timezone
 - **Steps:** **Settings → Timezone** → pick another → **Save**. Check Today and a cadence line. Change it back.
-- **Expect:** the zone from sign-up is preselected. If the browser differs, **Use this** offers its zone. A 07:30 action stays at 07:30 in the new zone, and past outcomes do not move.
-- **Watch:** G11.
+- **Expect:** the zone from sign-up is preselected. If the browser differs, **Use this** offers its zone. A 07:30 action stays at 07:30 in the new zone, and past outcomes do not move. "Timezone updated." confirms the save.
 
 ### I6. Change appearance
 - **Steps:** **Settings → Appearance** → Light, Dark, System.
@@ -641,10 +639,9 @@ IDs here start with R, so they do not clash with the gaps above.
 - **Expect:**
   - Weight carries down to the next set. Empty weight means body weight, and shows blank rather than 0kg.
   - Dots fill in per exercise. Recorded sets cannot be edited.
-  - Recording sets never logs the outcome. That is a separate press.
+  - Recording sets never logs the outcome. That is a separate press, and "Logged: Did it" then takes the form's place.
   - The next session shows "last 60kg · 10 / 10 / 8 · date".
-- **Also try:** no reps (error); a cue-anchored gym action; **Track sets** from Catch up.
-- **Watch:** G4.
+- **Also try:** no reps (error); a cue-anchored gym action; **Track sets** from Catch up; two tabs both logging (the second is told it was not saved).
 
 ### K4. Look back at one exercise
 - **Needs:** K3.
