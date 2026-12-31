@@ -270,6 +270,18 @@ describe('ProgressIndex', () => {
             ).toBeInTheDocument();
         });
 
+        it('says "both" only of two versions', () => {
+            renderProgress([card()], {
+                versions_running: 4,
+                versions_ahead: 4,
+            });
+
+            expect(
+                screen.getByText(/all 4 running versions are ahead/i),
+            ).toBeInTheDocument();
+            expect(screen.queryByText(/both/i)).toBeNull();
+        });
+
         it('states the split when only some versions are ahead', () => {
             renderProgress([card()], {
                 versions_running: 3,

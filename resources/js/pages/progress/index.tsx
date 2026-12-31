@@ -144,9 +144,11 @@ function aheadClause({
     }
 
     if (ahead === running) {
-        return running === 1
-            ? 'The running version is ahead of the one it replaced.'
-            : 'Both running versions are ahead of the ones they replaced.';
+        if (running === 1) {
+            return 'The running version is ahead of the one it replaced.';
+        }
+
+        return `${running === 2 ? 'Both' : `All ${running}`} running versions are ahead of the ones they replaced.`;
     }
 
     return `${ahead} of ${running} running versions are ahead of what they replaced.`;
