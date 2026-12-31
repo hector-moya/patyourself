@@ -39,7 +39,7 @@ final readonly class UpdateIntention
             ...self::CHAIN_FIELDS,
         ]));
 
-        $wasPaused = $intention->status === Intention::STATUS_PAUSED;
+        $wasRunning = $intention->isActive();
         $corrected = $this->chainFieldsChangedBy($intention, $fields);
 
         $intention->update($fields);
@@ -48,7 +48,7 @@ final readonly class UpdateIntention
             $this->recordChainRevision($intention, $corrected);
         }
 
-        if ($wasPaused && $intention->status === Intention::STATUS_ACTIVE) {
+        if (! $wasRunning && $intention->isActive()) {
             $this->reanchorStaleActions($intention);
         }
 
@@ -97,7 +97,7 @@ final readonly class UpdateIntention
     }
 
     /**
-     * A loop can sit paused for days before the user activates it, leaving any
+     * A loop can sit paused or archived for days before the user activates it, leaving any
      * clock action anchored in the past — it would materialise a run of
      * occasions the user never had the chance to act on the moment the loop
      * went live. Push each one to its next real occurrence. Only genuinely

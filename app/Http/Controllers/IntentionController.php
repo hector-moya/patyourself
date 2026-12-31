@@ -277,6 +277,15 @@ class IntentionController extends Controller
 
         $update->handle($intention, $request->validated());
 
+        // The controls are in settings at the foot of the loop page and what
+        // they change is at the top of it, so the save has to be said.
+        Inertia::flash('toast', ['type' => 'success', 'message' => match ($request->validated('status')) {
+            Intention::STATUS_ACTIVE => __('Loop activated.'),
+            Intention::STATUS_PAUSED => __('Loop paused.'),
+            Intention::STATUS_ARCHIVED => __('Loop archived.'),
+            default => __('Loop updated.'),
+        }]);
+
         return back();
     }
 

@@ -192,6 +192,24 @@ describe('LoopShow', () => {
         ).not.toBeInTheDocument();
     });
 
+    /** The way back. Without it, archiving a loop in the app is one-way. */
+    it.each(['archived', 'completed'])(
+        'offers to activate a loop that is %s',
+        (status) => {
+            render(
+                <LoopShow
+                    intention={intention({ status })}
+                    strategies={[]}
+                    {...record}
+                />,
+            );
+
+            expect(
+                screen.getByRole('button', { name: /activate/i }),
+            ).toBeInTheDocument();
+        },
+    );
+
     it('uses the design-system Button for the activate action', () => {
         render(
             <LoopShow
@@ -606,7 +624,6 @@ describe('LoopShow', () => {
         expect(
             screen.queryByText(/start the next experiment/i),
         ).not.toBeInTheDocument();
-        expect(screen.queryByTestId('loop-settings')).not.toBeInTheDocument();
     });
 
     it('offers to start the next experiment behind a disclosure when a strategy is active', () => {

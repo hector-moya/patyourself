@@ -1,11 +1,13 @@
 import { Form } from '@inertiajs/react';
+import { useState } from 'react';
 
 import { update } from '@/actions/App/Http/Controllers/IntentionController';
 import { ConcludeExperimentForm } from '@/patyourself/loops/conclude-experiment-form';
+import { EditLoopForm } from '@/patyourself/loops/edit-loop-form';
 import { StartExperimentForm } from '@/patyourself/loops/start-experiment-form';
 import { Button } from '@/patyourself/primitives';
 import { SectionHeading } from '@/patyourself/strategy-timeline';
-import type { StrategyData } from '@/patyourself/types';
+import type { IntentionData, StrategyData } from '@/patyourself/types';
 
 /** One workflow the loop may record through, straight from the server registry. */
 export interface WorkflowOptionData {
@@ -14,8 +16,7 @@ export interface WorkflowOptionData {
 }
 
 interface LoopSettingsProps {
-    loopId: number;
-    workflow: string | null;
+    intention: IntentionData;
     workflows: WorkflowOptionData[];
     /**
      * The active unconcluded version, when the verdict is not already in the
@@ -33,39 +34,38 @@ interface LoopSettingsProps {
 /**
  * The rare and consequential controls, in one place.
  *
- * These three used to sit loose in the column between the actions and the
+ * Most of these used to sit loose in the column between the actions and the
  * outcome history, each competing for the same attention as the record itself:
  * a workflow picker, a start-the-next-experiment disclosure, and — before the
  * verdict was conditioned — a full verdict form near the top of the screen.
- * None of them is the day's business, and all three are hard to undo.
+ * Correcting the loop and stopping it joined them for the same reason: none of
+ * it is the day's business.
  *
- * One disclosure rather than three: a screen with three collapsed things on it
- * reads as three things you have not done.
+ * One disclosure rather than several: a screen with three collapsed things on
+ * it reads as three things you have not done.
+ *
+ * There is no delete. It takes the experiments, actions and outcomes with it,
+ * and archiving already puts a loop away without losing any of them.
  */
 export function LoopSettings({
-    loopId,
-    workflow,
+    intention,
     workflows,
     endableExperiment,
     canStartNext,
     actionCount,
     currentCadence,
 }: LoopSettingsProps) {
-    const showsRecording = workflows.length > 0;
-
-    if (!showsRecording && !canStartNext && endableExperiment === undefined) {
-        return null;
-    }
-
     return (
         <details data-testid="loop-settings">
             <summary className="ds-label cursor-pointer">Loop settings</summary>
 
             <div className="mt-4 flex flex-col gap-6">
-                {showsRecording && (
+                <TheLoop intention={intention} />
+
+                {workflows.length > 0 && (
                     <Recording
-                        loopId={loopId}
-                        current={workflow}
+                        loopId={intention.id}
+                        current={intention.workflow}
                         workflows={workflows}
                     />
                 )}
@@ -76,7 +76,7 @@ export function LoopSettings({
                             Start the next experiment
                         </SectionHeading>
                         <StartExperimentForm
-                            loopId={loopId}
+                            loopId={intention.id}
                             actionCount={actionCount}
                             currentCadence={currentCadence}
                         />
@@ -94,8 +94,96 @@ export function LoopSettings({
                         />
                     </section>
                 )}
+
+                {intention.status !== 'archived' && (
+                    <StopLoop
+                        loopId={intention.id}
+                        running={intention.status === 'active'}
+                    />
+                )}
             </div>
         </details>
+    );
+}
+
+/** What the loop says it is, behind one press: it is read far more than edited. */
+function TheLoop({ intention }: { intention: IntentionData }) {
+    const [editing, setEditing] = useState(false);
+
+    return (
+        <section>
+            <SectionHeading>The loop</SectionHeading>
+
+            {editing ? (
+                <EditLoopForm
+                    intention={intention}
+                    onDone={() => setEditing(false)}
+                />
+            ) : (
+                <Button variant="secondary" onClick={() => setEditing(true)}>
+                    Edit this loop
+                </Button>
+            )}
+        </section>
+    );
+}
+
+/**
+ * Pausing and archiving. Neither asks twice, because neither loses anything:
+ * the loop page offers to activate whatever is not running.
+ */
+function StopLoop({ loopId, running }: { loopId: number; running: boolean }) {
+    return (
+        <section data-testid="stop-loop" className="flex flex-col gap-4">
+            <SectionHeading>Stop this loop</SectionHeading>
+
+            {running && (
+                <StatusButton
+                    loopId={loopId}
+                    status="paused"
+                    label="Pause loop"
+                    hint="Stops its schedule and reminders until you activate it again."
+                />
+            )}
+            <StatusButton
+                loopId={loopId}
+                status="archived"
+                label="Archive loop"
+                hint="For a loop you are done with. Nothing is deleted, and it stays in Loops under “Not running”."
+            />
+        </section>
+    );
+}
+
+function StatusButton({
+    loopId,
+    status,
+    label,
+    hint,
+}: {
+    loopId: number;
+    status: 'paused' | 'archived';
+    label: string;
+    hint: string;
+}) {
+    return (
+        <Form {...update.form(loopId)} className="flex flex-col gap-1">
+            {({ processing }) => (
+                <>
+                    <input type="hidden" name="status" value={status} />
+                    <div className="self-start">
+                        <Button
+                            type="submit"
+                            variant="secondary"
+                            disabled={processing}
+                        >
+                            {label}
+                        </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{hint}</p>
+                </>
+            )}
+        </Form>
     );
 }
 

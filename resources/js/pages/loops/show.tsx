@@ -165,7 +165,7 @@ export default function LoopShow({
                     <Badge>{intention.status}</Badge>
                 </section>
 
-                {intention.status === 'paused' && (
+                {intention.status !== 'active' && (
                     <Form
                         {...update.form(intention.id)}
                         className="flex flex-col gap-2"
@@ -240,8 +240,7 @@ export default function LoopShow({
                 <RecordLink loopId={intention.id} total={outcomesTotal} />
 
                 <LoopSettings
-                    loopId={intention.id}
-                    workflow={intention.workflow}
+                    intention={intention}
                     workflows={workflows}
                     endableExperiment={
                         activeExperiment?.is_under_review === false

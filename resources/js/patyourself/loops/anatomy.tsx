@@ -7,7 +7,7 @@ import type { IntentionData } from '@/patyourself/types';
  * the intervention point with the generic primary threw that away and made the
  * chain read as one undifferentiated list.
  */
-const STAGES = [
+export const STAGES = [
     { key: 'cue', label: 'Cue', hint: 'the trigger', accent: 'cue' },
     {
         key: 'craving',

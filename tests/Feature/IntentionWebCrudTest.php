@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Workflows\WorkflowRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -246,5 +247,33 @@ class IntentionWebCrudTest extends TestCase
             ->assertForbidden();
 
         $this->assertDatabaseHas('intentions', ['id' => $intention->id]);
+    }
+
+    /**
+     * The controls sit in settings at the foot of the page and what they change
+     * is at the top, so each save says what it did.
+     *
+     * @param  array<string, string>  $payload
+     */
+    #[DataProvider('confirmedUpdates')]
+    public function test_an_update_says_what_it_did(array $payload, string $message): void
+    {
+        $user = User::factory()->create();
+        $intention = Intention::factory()->for($user)->create();
+
+        $this->actingAs($user)
+            ->patch("/loops/{$intention->id}", $payload)
+            ->assertInertiaFlash('toast', ['type' => 'success', 'message' => $message]);
+    }
+
+    /** @return array<string, array{array<string, string>, string}> */
+    public static function confirmedUpdates(): array
+    {
+        return [
+            'edit' => [['title' => 'New'], 'Loop updated.'],
+            'pause' => [['status' => Intention::STATUS_PAUSED], 'Loop paused.'],
+            'archive' => [['status' => Intention::STATUS_ARCHIVED], 'Loop archived.'],
+            'activate' => [['status' => Intention::STATUS_ACTIVE], 'Loop activated.'],
+        ];
     }
 }

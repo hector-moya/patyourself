@@ -183,4 +183,26 @@ class UpdateIntentionTest extends TestCase
 
         parent::tearDown();
     }
+
+    /**
+     * Archived is as stopped as paused. Bringing the loop back with its old
+     * anchor would materialise every occasion it was away for.
+     */
+    public function test_activating_an_archived_loop_reanchors_a_stale_clock_action(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+        $intention = Intention::factory()->for($user)->create(['status' => Intention::STATUS_ARCHIVED]);
+        $action = Action::factory()->for($intention)->create([
+            'status' => Action::STATUS_ACTIVE,
+            'recurrence' => 'daily',
+            'series_started_at' => Carbon::now()->subDays(30)->setTime(21, 30),
+        ]);
+
+        app(UpdateIntention::class)->handle($intention, ['status' => Intention::STATUS_ACTIVE]);
+
+        $anchor = $action->fresh()->series_started_at;
+
+        $this->assertTrue($anchor->isFuture());
+        $this->assertSame('21:30', $anchor->format('H:i'));
+    }
 }
