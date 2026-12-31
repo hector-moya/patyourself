@@ -96,4 +96,26 @@ class AuthenticationTest extends TestCase
 
         $response->assertTooManyRequests();
     }
+
+    public function test_a_rate_limited_login_form_is_told_how_long_to_wait(): void
+    {
+        $user = User::factory()->create();
+        $attempt = fn () => $this->from(route('login'))->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ], ['X-Inertia' => 'true']);
+
+        $this->freezeTime();
+
+        foreach (range(1, 5) as $try) {
+            $attempt()->assertSessionHasErrors('email');
+        }
+
+        $attempt()
+            ->assertRedirect(route('login'))
+            ->assertInertiaFlash('toast', [
+                'type' => 'error',
+                'message' => 'Too many tries. Wait 60 seconds, then try again.',
+            ]);
+    }
 }

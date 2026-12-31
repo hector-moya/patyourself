@@ -5,9 +5,11 @@ use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
+use Inertia\Inertia;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -64,5 +66,22 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return response()->view('errors.link-expired', status: 403);
+        });
+
+        // A form sent too often stays on its own page and says how long to
+        // wait. Without this Inertia lays the bare 429 page over the form.
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if (! $request->hasHeader('X-Inertia')) {
+                return null;
+            }
+
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => __('Too many tries. Wait :seconds seconds, then try again.', [
+                    'seconds' => $e->getHeaders()['Retry-After'] ?? 60,
+                ]),
+            ]);
+
+            return back();
         });
     })->create();
