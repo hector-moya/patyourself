@@ -50,7 +50,9 @@ export default function LoopsIndex({
             // Header slot, so the count stays put while the grid scrolls — the
             // same arrangement the Today screen uses.
             header={
-                <div className="t-head">
+                // Wraps, so the count and the button drop under the heading on
+                // a phone too narrow for all three.
+                <div className="t-head flex-wrap">
                     <div>
                         <h1 className="t-day">Loops</h1>
                     </div>

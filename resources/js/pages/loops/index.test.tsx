@@ -436,5 +436,22 @@ describe('LoopsIndex', () => {
                 screen.getByRole('link', { name: 'New loop' }),
             ).toHaveAttribute('href', '/loops/create');
         });
+
+        /**
+         * The heading, the count and the button need more than 360px between
+         * them, and none of the three can shrink. Kept on one line they push
+         * the button off the edge of a small phone.
+         */
+        it('lets the header take a second line on a narrow phone', () => {
+            render(
+                <LoopsIndex intentions={[intention()]} filters={noFilters} />,
+            );
+
+            expect(
+                screen
+                    .getByRole('heading', { name: 'Loops' })
+                    .closest('.t-head'),
+            ).toHaveClass('flex-wrap');
+        });
     });
 });
