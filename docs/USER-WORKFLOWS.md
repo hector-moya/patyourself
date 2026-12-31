@@ -9,8 +9,8 @@ whatever comes next). `docs/UAT.md` is the earlier checklist from the first-run 
 it covers is included here.
 
 **Expected results come from reading the code.** The Result column says what happened when each one was
-walked in Chrome on 2026-12-31 against the local site. G2, G4, G5, G7, G11, G17,
-G20, G25 and G28 were fixed after that run.
+walked in Chrome on 2026-12-31 against the local site. G1, G2, G4, G5, G7, G11,
+G17, G20, G25 and G28 were fixed after that run.
 
 ## How to read it
 
@@ -56,9 +56,9 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | C2 | Create a loop, the other shapes | Ready | Pass |
 | C3 | Browse, search and filter loops | Ready | Pass. G12 |
 | C4 | Read the loop page | Ready | Pass |
-| C5 | Activate a paused loop | Ready | Pass |
-| C6 | Edit a loop (name, chain, type) | **No UI**, G1 | **Fail**, G1 |
-| C7 | Pause, archive or delete a loop | **No UI**, G1 | **Fail**, G1 |
+| C5 | Activate a loop that is not running | Ready | Pass |
+| C6 | Edit a loop (name, chain, type) | Ready | **Fail**, G1. Fixed and rechecked the same day |
+| C7 | Pause or archive a loop | Ready | **Fail**, G1. Fixed and rechecked the same day. No delete, on purpose |
 
 ### D. Actions
 
@@ -119,7 +119,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | I5 | Change timezone | Ready | **Fail**, G20, G11. Fixed and rechecked the same day |
 | I6 | Change appearance | Ready | Pass |
 | I7 | Read the Claude connector page | Ready | Pass |
-| I8 | Delete the account | Ready, throwaway account only | Cancel passes. Deletion not run, waiting for a go-ahead |
+| I8 | Delete the account | Ready, throwaway account only | Pass |
 
 ### J. Companion (Blob)
 
@@ -178,7 +178,7 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G25** | **Fixed.** **One account can stop the daily digest for everyone after it.** If a person on the digest has nothing timed open today and at least one cue-anchored action, `reminders:digest` crashes with `Call to undefined method App\Services\Scheduling\TodaysOccasion::getKey()`. The whole run ends there, so later accounts get no digest, and it repeats every minute. A new account with default settings and one anchored action is enough. Cause: with no timed occasions, `->get()->map()` stays an Eloquent collection, which the queue then tries to serialise as models. The tests miss it because they use `Notification::fake()` | `TodaysOccasions.php:62-69`, `DigestDispatcher.php:55` | H4 |
 | **G2** | **Fixed:** "Keep" now carries every running action with its schedule and routine, and the form says that a new cadence retires them. **Starting the next experiment retires every action on the loop and creates one.** A loop with 6 actions went to 1, and a gym loop with two routines went to one action with an empty routine. No warning. "Keep the current cadence" copies the action added last, not the main one. Retired actions cannot be brought back in the app | `StartExperiment.php:119-125` | F3 |
 | **G20** | **Fixed**, but schedules it already moved stay where they are. **Changing timezone skips any schedule that has not started yet.** The page says every future occasion moves. Going Brisbane, New York, Brisbane left an 08:47 action at 23:47, with no message | `TimezoneController.php:75-80` | I5 |
-| **G1** | **A loop cannot be edited, paused, archived or deleted in the app.** The routes exist and accept all of it, and two specs assume the app does it (`2026-08-24-mcp-create-loop`, `2026-08-30-writable-notebook`). The loop page only sends "activate" and the workflow choice. An archived loop also has no way back, because Activate shows for paused loops only | `IntentionController.php:274,283`, `loops/show.tsx:168` | C6, C7 |
+| **G1** | **Fixed** under Loop settings, except delete, which is left out on purpose: archiving puts a loop away without losing its record. Bringing back an archived loop also re-arms its schedule now, where before it would have filled in every missed occasion. **A loop cannot be edited, paused, archived or deleted in the app.** The routes exist and accept all of it, and two specs assume the app does it (`2026-08-24-mcp-create-loop`, `2026-08-30-writable-notebook`). The loop page only sends "activate" and the workflow choice. An archived loop also has no way back, because Activate shows for paused loops only | `IntentionController.php:274,283`, `loops/show.tsx:168` | C6, C7 |
 | **G7** | **Fixed.** **Opening an unread cue bounces back to the inbox.** The cue is marked read, the loop page flashes, then the inbox returns. 3 of 3. Cues already read open normally | `inbox.tsx:113` | H2 |
 | **G17** | **Fixed** by wording: the line now says "In what you are running now". The figures were meant to cover running versions. **The Progress headline is wrong once a loop has a second version.** It says "Of every occasion you have decided" but counts running versions only. It showed 18 of 20 held and 0 skipped when the account had 30 of 37 and 1 skipped | `ProgressController.php:101-108`, `progress/index.tsx` | R1 |
 
@@ -255,7 +255,7 @@ grep -o 'https\?://[^ "<>]*email/verify/[^ "<>]*' storage/logs/laravel.log | tai
 | A new `uat-YYYYMMDD@example.com` | A, B, C, D, E, H, I, and J from the start |
 | `test@example.com` | Anything needing history: 4 loops, two versions each, about 35 outcomes, 5 reflections, many unanswered days, and a lean-to. Created by the seeder, so the password is `password`. Since the run it also has a cabin and 4 more loops named "UAT …" |
 | `uat-20261231@example.com` | Made in the 2026-12-31 run: 3 loops, one of them gym. Same password as the standing account in `docs/UAT.md` |
-| `uat-20261231-skips@example.com` | Made in the same run for G8, and meant for I8. One loop, one skip. It triggers G25 in the local digest |
+| `uat-20261231-skips@example.com` | Deleted on 2026-12-31 to run I8. Make a new throwaway account to repeat it |
 | `ux-tester-1123@example.com` | Second person for M4. Password in `docs/UAT.md` |
 | The owner's own account | **Do not touch** |
 
@@ -367,20 +367,20 @@ grep -o 'https\?://[^ "<>]*email/verify/[^ "<>]*' storage/logs/laravel.log | tai
 - **Steps:** open a loop. Expand **Habit anatomy** and **Loop settings**.
 - **Expect:** badges, experiment card, Actions, the chain, Past experiments (only from v2), the link to the record, and settings. The stage being worked on says "strategy acts here".
 
-### C5. Activate a paused loop
-- **Needs:** a paused loop. `test@example.com` has a paused "Read before bed".
+### C5. Activate a loop that is not running
+- **Needs:** a paused or archived loop. `test@example.com` has a paused "Read before bed".
 - **Steps:** open it, then **Activate loop**.
-- **Expect:** the badge becomes active and the button goes. Actions start from their next occurrence, with no backlog for the paused days. A loop drafted by Claude says so.
+- **Expect:** the badge becomes active and the button goes. Actions start from their next occurrence, with no backlog for the days it was stopped. A loop drafted by Claude says so.
 
 ### C6. Edit a loop (name, chain, type)
-- **Supposed to:** let a person correct the name, description, build/break, cue, craving, response and reward. Correcting the chain is recorded and earns Blob XP.
-- **Today:** no control exists (G1). Claude can do it, except build/break.
-- **Steps:** look for any edit control on the loop page and on the Loops cards.
+- **Steps:** **Loop settings → Edit this loop** → change the name, description, build/break or any stage → **Save**.
+- **Expect:** the form opens on what the loop already says. "Loop updated." appears, the form closes and the page shows the new words. A changed stage is recorded as a correction and earns Blob XP; changing only the name is not.
+- **Also try:** an empty stage (the browser stops on it); **Cancel** (nothing changes).
 
-### C7. Pause, archive or delete a loop
-- **Supposed to:** pause (stops the schedule, keeps the record), archive, or delete for good (removes its experiments, actions and outcomes).
-- **Today:** no control exists (G1). Claude can pause and archive. Nothing can delete.
-- **Steps:** look for any such control on the loop page and on the Loops cards.
+### C7. Pause or archive a loop
+- **Steps:** **Loop settings → Pause loop**, then **Activate loop**, then **Archive loop**, then **Activate loop** again.
+- **Expect:** each says what it did and the badge follows. A stopped loop leaves Today, Catch up and Progress, sends no reminders, and sits under "Not running" on Loops. Its record is untouched. A paused loop can still be archived; an archived one can only be activated.
+- **Not offered:** deleting a loop. It would remove its experiments, actions and outcomes.
 
 ---
 
