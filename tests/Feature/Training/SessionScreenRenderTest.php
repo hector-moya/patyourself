@@ -187,4 +187,39 @@ class SessionScreenRenderTest extends TestCase
 
         $this->get("/occurrences/{$occurrence->id}/session")->assertRedirect('/login');
     }
+
+    /**
+     * Without this the screen comes back from logging exactly as it was, and
+     * offers the same form for an occasion that already has its answer.
+     */
+    public function test_it_says_which_outcome_the_occasion_already_has(): void
+    {
+        $user = $this->user();
+        $occurrence = app(MaterialisesOccasion::class)->forAction($this->gymAction($user));
+        $session = "/occurrences/{$occurrence->id}/session";
+
+        $this->actingAs($user)->get($session)
+            ->assertInertia(fn (Assert $page) => $page->where('logged_outcome', null));
+
+        $this->post("/occurrences/{$occurrence->id}/logs", ['outcome' => 'completed'])->assertRedirect();
+
+        $this->get($session)
+            ->assertInertia(fn (Assert $page) => $page->where('logged_outcome', 'completed'));
+    }
+
+    /** Two tabs: the page it returns to has no form left to carry the error. */
+    public function test_a_refused_second_outcome_says_it_was_not_saved(): void
+    {
+        $user = $this->user();
+        $occurrence = app(MaterialisesOccasion::class)->forAction($this->gymAction($user));
+
+        $this->actingAs($user)->post("/occurrences/{$occurrence->id}/logs", ['outcome' => 'completed']);
+
+        $this->post("/occurrences/{$occurrence->id}/logs", ['outcome' => 'skipped'])
+            ->assertSessionHasErrors('outcome')
+            ->assertInertiaFlash('toast.type', 'error')
+            ->assertInertiaFlash('toast.message', 'That occasion already has an outcome, so this one was not saved.');
+
+        $this->assertSame('completed', $occurrence->log()->sole()->outcome);
+    }
 }

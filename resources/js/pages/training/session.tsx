@@ -3,7 +3,8 @@ import { ChevronLeft } from 'lucide-react';
 
 import CoachLayout from '@/layouts/coach-layout';
 import { cn } from '@/lib/utils';
-import VerdictForm from '@/patyourself/verdict-form';
+import type { LogOutcome } from '@/patyourself/types';
+import VerdictForm, { OUTCOMES } from '@/patyourself/verdict-form';
 import { store as storeLog } from '@/routes/occurrences/logs';
 import { show as showExercise } from '@/routes/training/exercise';
 
@@ -27,12 +28,16 @@ export interface SessionProps {
     /** The action's routine, in position order. Empty for a plain action —
      *  see `SessionScreen` for why that is the additive case, not an error. */
     exercises: SessionExerciseData[];
+    /** The outcome this occasion already has. Null until it is logged. */
+    logged_outcome: LogOutcome | null;
 }
 
 /**
  * The dedicated session screen: one occasion's routine, its target sets/reps,
  * and how many of each are already recorded, plus the plain verdict controls
- * every occasion already has.
+ * every occasion already has. Once it is logged the outcome takes their place:
+ * an occasion is answered once, so leaving the form up offered a press that
+ * could only be refused. The tracker stays, since sets can still be filled in.
  *
  * The tracker is additive. An action with no routine (`exercises` empty)
  * renders no tracker at all and goes straight to the verdict controls — the
@@ -52,6 +57,7 @@ export default function Session({
     action_title: actionTitle,
     scheduled_for: scheduledFor,
     exercises,
+    logged_outcome: loggedOutcome,
 }: SessionProps) {
     const back = (
         <Link
@@ -89,11 +95,22 @@ export default function Session({
                     </ul>
                 )}
 
-                <VerdictForm
-                    action={storeLog.url(occurrenceId)}
-                    className="flex flex-col gap-2"
-                    testId="session-verdict-form"
-                />
+                {loggedOutcome === null ? (
+                    <VerdictForm
+                        action={storeLog.url(occurrenceId)}
+                        className="flex flex-col gap-2"
+                        testId="session-verdict-form"
+                    />
+                ) : (
+                    <p role="status" className="text-sm text-foreground">
+                        Logged:{' '}
+                        {
+                            OUTCOMES.find(
+                                (option) => option.value === loggedOutcome,
+                            )?.label
+                        }
+                    </p>
+                )}
             </div>
         </CoachLayout>
     );

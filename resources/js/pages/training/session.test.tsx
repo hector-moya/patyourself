@@ -35,6 +35,7 @@ function renderSession(overrides: Partial<SessionProps> = {}) {
         action_title: 'Upper A',
         scheduled_for: '2026-09-10T09:00:00+00:00',
         exercises: [],
+        logged_outcome: null,
         ...overrides,
     };
 
@@ -221,5 +222,26 @@ describe('Session', () => {
         expect(text).not.toMatch(/\brecord\b|\bpersonal best\b|\bPR\b/);
         expect(text).not.toMatch(/%/);
         expect(text).not.toMatch(/\bsuggest/i);
+    });
+
+    it('replaces the verdict form with the outcome once the occasion has one', () => {
+        renderSession({ logged_outcome: 'failed' });
+
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'Logged: Did not hold',
+        );
+        expect(
+            screen.queryByTestId('session-verdict-form'),
+        ).not.toBeInTheDocument();
+    });
+
+    /** The outcome never closes the record: sets can still be filled in. */
+    it('keeps the tracker once the outcome is logged', () => {
+        renderSession({
+            logged_outcome: 'completed',
+            exercises: [exercise()],
+        });
+
+        expect(screen.getByTestId('exercise-tracker')).toBeInTheDocument();
     });
 });

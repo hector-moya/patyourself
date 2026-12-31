@@ -7,6 +7,7 @@ use App\Http\Requests\LogActionRequest;
 use App\Models\Occurrence;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 
 /**
  * Logs an outcome against one specific occasion.
@@ -22,6 +23,13 @@ class OccurrenceLogController extends Controller
         Gate::authorize('log', $occurrence);
 
         if ($occurrence->isLogged()) {
+            // A toast as well as the field error: an answered occasion has no
+            // form on the page this returns to, so the field is not drawn.
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => __('That occasion already has an outcome, so this one was not saved.'),
+            ]);
+
             return back()->withErrors(['outcome' => 'That occasion already has an outcome.']);
         }
 

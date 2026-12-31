@@ -46,7 +46,7 @@ class SessionController extends Controller
     /**
      * The session screen: one occasion's routine, its target sets/reps, and
      * how many of each are already recorded — plus whatever it takes to draw
-     * the plain verdict controls every occasion already has.
+     * the plain verdict controls, or the outcome when it already has one.
      *
      * An action with no routine renders with an empty `exercises` list rather
      * than erroring; see {@see SessionScreen} for why that is the additive
@@ -56,7 +56,7 @@ class SessionController extends Controller
     {
         Gate::authorize('log', $occurrence);
 
-        $occurrence->loadMissing('action');
+        $occurrence->loadMissing(['action', 'log']);
 
         $timezone = $request->user()->timezone ?? (string) config('app.timezone');
 
@@ -65,6 +65,7 @@ class SessionController extends Controller
             'action_id' => $occurrence->action_id,
             'action_title' => $occurrence->action->title,
             'scheduled_for' => $occurrence->scheduled_for->timezone($timezone)->toIso8601String(),
+            'logged_outcome' => $occurrence->log?->outcome,
             'exercises' => collect($screen->for($occurrence))
                 ->map(fn (array $row): array => [
                     'id' => $row['exercise']->id,

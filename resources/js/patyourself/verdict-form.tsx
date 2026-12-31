@@ -103,7 +103,7 @@ export default function VerdictForm({
     );
 }
 
-const OUTCOMES: { value: LogOutcome; label: string }[] = [
+export const OUTCOMES: { value: LogOutcome; label: string }[] = [
     { value: 'completed', label: 'Did it' },
     { value: 'failed', label: 'Did not hold' },
     { value: 'skipped', label: 'Never happened' },
