@@ -1,5 +1,6 @@
 import { ExperimentHeader } from '@/patyourself/experiment-header';
 import { ConcludeExperimentForm } from '@/patyourself/loops/conclude-experiment-form';
+import { VERDICT } from '@/patyourself/strategy-timeline';
 import type { CurrentVersionData, StrategyData } from '@/patyourself/types';
 
 interface ExperimentCardProps {
@@ -32,7 +33,9 @@ interface ExperimentCardProps {
  * copying either into here would give the app two places that word a run
  * state and two that decide when to show a delta.
  *
- * The verdict lives here only while the question is live. See below.
+ * The verdict form lives here only while the question is live. See below. The
+ * answer stays for as long as the version runs: the timeline leaves the running
+ * version out, so nowhere else on the screen would show it.
  */
 export function ExperimentCard({
     current,
@@ -68,6 +71,24 @@ export function ExperimentCard({
                 <p className="text-sm text-foreground">
                     {runningExperiment.approach}
                 </p>
+            )}
+
+            {runningExperiment?.verdict && (
+                <div
+                    data-testid="experiment-verdict"
+                    className="flex flex-col gap-1 text-sm"
+                >
+                    <p className="font-semibold text-foreground">
+                        Verdict:{' '}
+                        {VERDICT[runningExperiment.verdict] ??
+                            runningExperiment.verdict}
+                    </p>
+                    {runningExperiment.verdict_note && (
+                        <p className="text-muted-foreground">
+                            &ldquo;{runningExperiment.verdict_note}&rdquo;
+                        </p>
+                    )}
+                </div>
             )}
 
             {readyForVerdict && runningExperiment && (

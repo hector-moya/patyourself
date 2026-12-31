@@ -157,4 +157,43 @@ describe('ExperimentCard', () => {
             screen.queryByText(/lay your shoes by the door/i),
         ).not.toBeInTheDocument();
     });
+
+    /**
+     * A concluded version stays active until the next one replaces it, and the
+     * timeline leaves the active version out, so this card is the only place
+     * its verdict can be read back.
+     */
+    it('shows the verdict and its note once the version has them', () => {
+        render(
+            <ExperimentCard
+                current={currentVersion({ verdict: 'failed' })}
+                runningExperiment={strategy({
+                    verdict: 'failed',
+                    verdict_note: 'The cue never fired.',
+                })}
+                interventionPoint="cue"
+                previousRate={null}
+            />,
+        );
+
+        const verdict = screen.getByTestId('experiment-verdict');
+
+        expect(verdict).toHaveTextContent('Verdict: Did not hold');
+        expect(verdict).toHaveTextContent('The cue never fired.');
+    });
+
+    it('says nothing about a verdict before there is one', () => {
+        render(
+            <ExperimentCard
+                current={currentVersion()}
+                runningExperiment={strategy()}
+                interventionPoint="cue"
+                previousRate={null}
+            />,
+        );
+
+        expect(
+            screen.queryByTestId('experiment-verdict'),
+        ).not.toBeInTheDocument();
+    });
 });

@@ -98,4 +98,31 @@ class ConcludeExperimentWebTest extends TestCase
         $this->post(route('strategies.verdict.store', $strategy), ['verdict' => Strategy::VERDICT_WORKED])
             ->assertRedirect(route('login'));
     }
+
+    public function test_recording_a_verdict_is_confirmed(): void
+    {
+        $user = User::factory()->create();
+        $loop = Intention::factory()->for($user)->create();
+        $strategy = Strategy::factory()->for($loop, 'intention')->create(['verdict' => null]);
+
+        $this->actingAs($user)
+            ->post(route('strategies.verdict.store', $strategy), ['verdict' => Strategy::VERDICT_WORKED])
+            ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Verdict recorded.']);
+    }
+
+    /**
+     * The form is gone from the page this redirects back to, because the
+     * version has its verdict, so an error on the field is never seen.
+     */
+    public function test_a_refused_second_verdict_says_it_was_not_saved(): void
+    {
+        $user = User::factory()->create();
+        $loop = Intention::factory()->for($user)->create();
+        $strategy = Strategy::factory()->for($loop, 'intention')->create(['verdict' => Strategy::VERDICT_WORKED]);
+
+        $this->actingAs($user)
+            ->post(route('strategies.verdict.store', $strategy), ['verdict' => Strategy::VERDICT_INCONCLUSIVE])
+            ->assertInertiaFlash('toast.type', 'error')
+            ->assertInertiaFlash('toast.message', 'This version already has a verdict, so this one was not saved.');
+    }
 }

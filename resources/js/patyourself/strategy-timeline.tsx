@@ -13,7 +13,7 @@ const CHANGE_REASON: Record<string, string> = {
  * Verdicts read as judgements of the strategy, never of the person running it.
  * "did not hold" is about the intervention; "you failed" would not be.
  */
-const VERDICT: Record<string, string> = {
+export const VERDICT: Record<string, string> = {
     worked: 'Worked',
     failed: 'Did not hold',
     inconclusive: 'Inconclusive',
