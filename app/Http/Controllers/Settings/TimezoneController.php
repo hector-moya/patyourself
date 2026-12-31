@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Action;
 use App\Models\Intention;
 use App\Services\Scheduling\ReanchorsSeries;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -54,18 +53,16 @@ class TimezoneController extends Controller
             return back();
         }
 
-        $now = CarbonImmutable::now();
-
         // Occurrences store absolute instants, so without this a user who moves
-        // keeps being cued at their old local time — silently, forever. Only
-        // genuinely stale actions are touched — the same guard
-        // UpdateIntention::reanchorStaleActions() applies — a future-dated one
-        // is left as the user scheduled it.
+        // keeps being cued at their old local time — silently, forever. That
+        // holds for a series that has not begun yet too, so unlike
+        // UpdateIntention::reanchorStaleActions() this passes every live one:
+        // here the zone changed, and ReanchorsSeries keeps a future start's
+        // local date and time rather than rolling it.
         $this->reanchor->forActions(
             $user->intentions()
                 ->with(['actions' => fn ($query) => $query
-                    ->whereNotNull('series_started_at')
-                    ->where('series_started_at', '<=', $now)])
+                    ->whereNotNull('series_started_at')])
                 ->get()
                 ->flatMap(fn (Intention $loop) => $loop->actions)
                 ->where('status', '!=', Action::STATUS_ARCHIVED),

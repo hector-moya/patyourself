@@ -39,7 +39,8 @@ final readonly class ReanchorsSeries
         $actions
             ->reject(fn (Action $action): bool => $action->series_started_at === null)
             ->each(function (Action $action) use ($now, $fromTimezone, $toTimezone): void {
-                $anchor = $this->rebase($action->series_started_at->toImmutable(), $fromTimezone, $toTimezone);
+                $current = $action->series_started_at->toImmutable();
+                $anchor = $this->rebase($current, $fromTimezone, $toTimezone);
                 $recurrence = Recurrence::tryFromToken($action->recurrence);
 
                 // nextAfter() re-arms a recurring action from its own stale slot,
@@ -52,13 +53,22 @@ final readonly class ReanchorsSeries
                 // nextAnchorAfter() rather than nextAfter(): this result is
                 // *stored* as the new anchor, and for monthly a clamped slot
                 // stored as an anchor makes the clamp permanent.
-                $next = $this->schedule->nextAnchorAfter($anchor, $now, $recurrence, $toTimezone)
-                    ?? $this->schedule->firstOccurrence(
-                        $now,
-                        $anchor->format('H:i'),
-                        $recurrence,
-                        $toTimezone,
-                    );
+                //
+                // A series that has not begun is not stale, and rolling it would
+                // move the start the user chose: nextAnchorAfter() always
+                // advances at least once, and firstOccurrence() pulls a one-off
+                // weeks away to within a day. Rebasing is all it needs, unless
+                // that puts it behind now — 08:00 today can be ahead in one zone
+                // and gone in the next.
+                $next = $current->greaterThan($now) && $anchor->greaterThan($now)
+                    ? $anchor->utc()
+                    : $this->schedule->nextAnchorAfter($anchor, $now, $recurrence, $toTimezone)
+                        ?? $this->schedule->firstOccurrence(
+                            $now,
+                            $anchor->format('H:i'),
+                            $recurrence,
+                            $toTimezone,
+                        );
 
                 if ($next === null) {
                     return;

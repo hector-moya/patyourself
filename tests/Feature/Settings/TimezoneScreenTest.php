@@ -5,6 +5,7 @@ namespace Tests\Feature\Settings;
 use App\Models\Action;
 use App\Models\Intention;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -99,57 +100,88 @@ class TimezoneScreenTest extends TestCase
     }
 
     /**
-     * A future-dated daily action is not stale — it is the schedule the user
-     * already has. nextAfter() always advances at least once, so feeding it
-     * a future anchor would jump a whole cadence forward instead of leaving
-     * it alone.
+     * A schedule that has not begun yet moves with the user like every other:
+     * same local date, same local time, new zone. It is carried across rather
+     * than rolled forward, because nextAnchorAfter() always advances at least
+     * once and would jump a whole cadence past the start the user chose.
      */
-    public function test_a_future_anchored_daily_action_is_left_alone(): void
+    public function test_a_future_daily_action_keeps_its_local_date_and_time(): void
     {
+        $this->travelTo('2026-08-24 02:00:00');
+
         $user = User::factory()->create(['timezone' => 'Australia/Brisbane']);
         $loop = Intention::factory()->for($user)->create();
         $action = Action::factory()->for($loop, 'intention')->create([
             'metadata' => ['schedule_kind' => 'clock'],
             'recurrence' => 'daily',
             'status' => Action::STATUS_ACTIVE,
-            'series_started_at' => now()->addWeek(),
+            'series_started_at' => CarbonImmutable::parse('2026-08-31 08:47', 'Australia/Brisbane')->utc(),
         ]);
-        $originalAnchor = $action->series_started_at;
-        $future = $action->occurrences()->create(['scheduled_for' => now()->addWeek()]);
 
         $this->actingAs($user)
             ->patch(route('timezone.update'), ['timezone' => 'Europe/London'])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('occurrences', ['id' => $future->id]);
-        $this->assertTrue($action->fresh()->series_started_at->equalTo($originalAnchor));
+        $this->assertSame('2026-08-31 08:47', $this->localAnchor($action, 'Europe/London'));
     }
 
     /**
-     * For a one-off, nextAfter() returns null and control falls to
-     * firstOccurrence(), which places it today-or-tomorrow at that clock
-     * time — yanking a future one-off to within 24 hours if it is not
-     * filtered out first.
+     * For a one-off, nextAnchorAfter() returns null and control falls to
+     * firstOccurrence(), which places it today-or-tomorrow — yanking a date
+     * three weeks out to within 24 hours. It keeps its date instead.
      */
-    public function test_a_future_anchored_one_off_action_is_left_alone(): void
+    public function test_a_future_one_off_keeps_its_local_date_and_time(): void
     {
+        $this->travelTo('2026-08-24 02:00:00');
+
         $user = User::factory()->create(['timezone' => 'Australia/Brisbane']);
         $loop = Intention::factory()->for($user)->create();
         $action = Action::factory()->for($loop, 'intention')->create([
             'metadata' => ['schedule_kind' => 'clock'],
             'recurrence' => null,
             'status' => Action::STATUS_ACTIVE,
-            'series_started_at' => now()->addWeeks(3),
+            'series_started_at' => CarbonImmutable::parse('2026-09-14 07:30', 'Australia/Brisbane')->utc(),
         ]);
-        $originalAnchor = $action->series_started_at;
-        $future = $action->occurrences()->create(['scheduled_for' => now()->addWeeks(3)]);
 
         $this->actingAs($user)
             ->patch(route('timezone.update'), ['timezone' => 'Europe/London'])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('occurrences', ['id' => $future->id]);
-        $this->assertTrue($action->fresh()->series_started_at->equalTo($originalAnchor));
+        $this->assertSame('2026-09-14 07:30', $this->localAnchor($action, 'Europe/London'));
+    }
+
+    /**
+     * The way it was found: re-anchoring for the first zone leaves the series
+     * starting in the future, and the second change then skipped it, stranding
+     * an 08:47 action at 23:47.
+     */
+    public function test_changing_the_timezone_and_back_returns_to_the_same_time_of_day(): void
+    {
+        $this->travelTo('2026-08-24 02:00:00');
+
+        $user = User::factory()->create(['timezone' => 'Australia/Brisbane']);
+        $loop = Intention::factory()->for($user)->create();
+        $action = Action::factory()->for($loop, 'intention')->create([
+            'metadata' => ['schedule_kind' => 'clock'],
+            'recurrence' => 'daily',
+            'status' => Action::STATUS_ACTIVE,
+            'series_started_at' => CarbonImmutable::parse('2026-08-20 08:47', 'Australia/Brisbane')->utc(),
+        ]);
+
+        foreach (['America/New_York', 'Australia/Brisbane'] as $timezone) {
+            $this->actingAs($user)
+                ->patch(route('timezone.update'), ['timezone' => $timezone])
+                ->assertRedirect();
+        }
+
+        // 08:47 on the 24th has already gone by in Brisbane, so the next one is
+        // the 25th — not a slot behind now, which would read as a miss.
+        $this->assertSame('2026-08-25 08:47', $this->localAnchor($action, 'Australia/Brisbane'));
+    }
+
+    private function localAnchor(Action $action, string $timezone): string
+    {
+        return $action->fresh()->series_started_at->setTimezone($timezone)->format('Y-m-d H:i');
     }
 
     /**
