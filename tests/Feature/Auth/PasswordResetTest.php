@@ -93,4 +93,46 @@ class PasswordResetTest extends TestCase
 
         $response->assertSessionHasErrors('email');
     }
+
+    /**
+     * A known address, the same one again too soon, and an unknown one must all
+     * read the same. Only a real account is ever told to wait, so that answer
+     * gives it away as surely as "we can't find a user".
+     */
+    public function test_requesting_a_link_does_not_reveal_who_has_an_account(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+        $message = 'If that address has an account, a password reset link is on its way.';
+
+        foreach ([$user->email, $user->email, 'nobody@example.com'] as $email) {
+            $this->from(route('password.request'))
+                ->post(route('password.email'), ['email' => $email])
+                ->assertRedirect(route('password.request'))
+                ->assertSessionHasNoErrors()
+                ->assertSessionHas('status', $message);
+
+            $this->postJson(route('password.email'), ['email' => $email])
+                ->assertOk()
+                ->assertExactJson(['message' => $message]);
+        }
+
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+        Notification::assertCount(1);
+    }
+
+    public function test_a_failed_reset_does_not_reveal_who_has_an_account(): void
+    {
+        $user = User::factory()->create();
+
+        foreach ([$user->email, 'nobody@example.com'] as $email) {
+            $this->post(route('password.update'), [
+                'token' => 'invalid-token',
+                'email' => $email,
+                'password' => 'newpassword123',
+                'password_confirmation' => 'newpassword123',
+            ])->assertSessionHasErrors(['email' => 'This password reset token is invalid.']);
+        }
+    }
 }
