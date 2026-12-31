@@ -270,4 +270,27 @@ class DigestDispatcherTest extends TestCase
 
         Notification::assertSentTo($user, DailyDigestNotification::class);
     }
+
+    /**
+     * Deliberately not faked. Notification::fake() never queues anything, so it
+     * hid a crash in serialising the job: with nothing timed open today the
+     * occasions were an Eloquent collection holding plain value objects, and
+     * the queue asked each one for a model key. The exception ended the run, so
+     * everyone after that user lost their digest too.
+     */
+    public function test_a_digest_of_only_cue_anchored_actions_survives_the_queue(): void
+    {
+        Carbon::setTestNow('2026-08-24 12:00:00');
+
+        $anchoredOnly = $this->userWithDueAction();
+        $next = $this->userWithDueAction();
+
+        $this->assertSame(2, app(DigestDispatcher::class)->dispatchDue());
+
+        $recipients = app('mailer')->getSymfonyTransport()->messages()
+            ->map(fn ($message): string => $message->getEnvelope()->getRecipients()[0]->getAddress())
+            ->all();
+
+        $this->assertSame([$anchoredOnly->email, $next->email], $recipients);
+    }
 }

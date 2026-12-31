@@ -66,6 +66,11 @@ class TodaysOccasions
             ->with('action.intention:id,title,workflow')
             ->orderBy('scheduled_for')
             ->get()
+            // An Eloquent collection's map() only steps down to a plain one when
+            // it meets something that is not a model, so with nothing scheduled
+            // it stays Eloquent — and the digest's queued job then asks each
+            // concatenated TodaysOccasion for a model key and dies.
+            ->toBase()
             ->map(fn (Occurrence $occurrence): TodaysOccasion => new TodaysOccasion(
                 action: $occurrence->action,
                 occurrence: $occurrence,
