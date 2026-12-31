@@ -10,7 +10,8 @@ it covers is included here.
 
 **Expected results come from reading the code.** The Result column says what happened when each one was
 walked in Chrome on 2026-12-31 against the local site. G1, G2, G3, G4, G5, G6, G7,
-G9, G10, G11, G14, G15, G17, G19, G20, G21, G22, G23, G24, G25, G26, G28, G31 and G32 were fixed after that run.
+G9, G10, G11, G14, G15, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G31, G32 and G33
+were fixed after that run.
 
 ## How to read it
 
@@ -87,7 +88,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | F2 | End an experiment early | Ready | Partial, G5, G28. Fixed and rechecked the same day |
 | F3 | Start the next experiment, same cadence | Ready | **Fail**, G2. Fixed and rechecked the same day |
 | F4 | Start the next experiment, new cadence | Ready | Pass. G14 fixed and rechecked |
-| F5 | Compare past experiments | Ready | Pass. G18 |
+| F5 | Compare past experiments | Ready | Pass. G18 fixed and rechecked |
 
 ### G. Record and progress
 
@@ -96,7 +97,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day, G9 fixed and covered by a test |
 | R2 | Read one loop's record | Ready | Partial, G8 |
 | R3 | Keep a note | Ready | Pass. G14 fixed and rechecked |
-| R4 | Export everything | Ready | Pass. G19 fixed and rechecked, G33. Both formats fetched in the page, not saved as files |
+| R4 | Export everything | Ready | Pass. G19, G33. Both fixed and rechecked. Both formats fetched in the page, not saved as files |
 
 ### H. Reminders and inbox
 
@@ -157,8 +158,8 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
-| M1 | Move around the app | Ready | Pass. G27 |
-| M2 | Use it at phone width | Ready | Partial, G29, G10. G10 fixed and rechecked the same day |
+| M1 | Move around the app | Ready | Pass. G27 fixed and rechecked |
+| M2 | Use it at phone width | Ready | Partial, G29, G10. Both fixed and rechecked. No screen scrolls sideways at 360px or 320px |
 | M3 | Install it as an app | Manual | Not run, needs a person |
 | M4 | Keep one person's data from another | Ready | Pass, 8 of 8 refused |
 
@@ -208,13 +209,13 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G15** | **Fixed:** the action comes first with the loop under it, and a cue from an earlier day carries that day. Inbox cues name the loop but not the action, so several rows read the same: "Morning pages — due now" | Inbox | H1 |
 | **G8** | With only skipped occasions, Progress and the record say "the record starts on the first occasion you log". The progress card already has this fix, uncommitted | `progress/index.tsx:107`, `record.tsx:205` | R1, R2 |
 | **G9** | **Fixed**, covered by a test only: the test account now has 3 of 8 versions ahead, so the line does not show. With 4 versions running and all ahead, Progress says "Both running versions" | `progress/index.tsx:146` | R1 |
-| **G18** | A second version whose first had no outcomes is described as "First version · nothing to compare against yet" | Progress card | F5, R1 |
+| **G18** | **Fixed** on Progress and the record: they say there is no earlier result to compare against. A second version whose first had no outcomes is described as "First version · nothing to compare against yet" | `progress-card.tsx`, `record.tsx` | F5, R1 |
 | **G19** | **Fixed:** both use the person's own timezone. The export's file name and "Exported" stamp use UTC, so they carried yesterday's date | `ExportController.php` | R4 |
 | **G32** | **Fixed.** Browsers still report old timezone names: Chrome says `Asia/Calcutta` for India. **"Use this" on the timezone screen then selected the first zone in the list**, Africa/Abidjan, ready to be saved. Sign-up dropped the name where the server does not know the old ones, leaving the account with no timezone. Found because CI is such a server | `settings/timezone.tsx`, `CreateNewUser.php` | A2, I5 |
-| **G33** | Inside the export every other time is in UTC, so in the Markdown file a 07:30 occasion in Brisbane reads as 21:30 the day before. Found while fixing G19 | `RecordExport.php` | R4 |
-| **G29** | On narrow phones the Loops header is too wide. At 360px "New loop" is cut off and the page scrolls sideways. At 390px it fits | Loops header | M2 |
+| **G33** | **Fixed:** every time is in the person's own timezone, with the offset that day had. Inside the export every other time is in UTC, so in the Markdown file a 07:30 occasion in Brisbane reads as 21:30 the day before. Found while fixing G19 | `RecordExport.php` | R4 |
+| **G29** | **Fixed:** the count and the button drop to a second line when they do not fit. On narrow phones the Loops header is too wide. At 360px "New loop" is cut off and the page scrolls sideways. At 390px it fits | `loops/index.tsx` | M2 |
 | **G31** | **Fixed:** both write "31 Dec". The exercise history logs a hydration error, because the server writes "Dec 31" and the browser "31 Dec". Found while rechecking G10, with the Vite dev server running | `occasion-date.ts` | K4 |
-| **G27** | The Companion page logs a hydration error in the console, because server and browser each stamp their own time | Companion clock | M1 |
+| **G27** | **Fixed:** the room is drawn only in the browser. It showed in local development only, as production does not render pages on the server. The Companion page logs a hydration error in the console, because server and browser each stamp their own time | `companion.tsx` | M1 |
 
 ### Privacy and security
 
