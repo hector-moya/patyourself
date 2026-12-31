@@ -260,4 +260,14 @@ describe('ProgressionScreen', () => {
         expect(text).not.toMatch(/percentage/i);
         expect(text).not.toMatch(/\btarget\b/i);
     });
+
+    /** No back control, so on a phone the tab bar is the only way out. */
+    it('carries the tab bar', () => {
+        renderProgression();
+
+        const tabs = document.querySelector('nav.lg\\:hidden');
+
+        expect(tabs).toHaveTextContent('Today');
+        expect(tabs).toHaveTextContent('Loops');
+    });
 });

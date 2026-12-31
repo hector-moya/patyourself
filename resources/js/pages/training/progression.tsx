@@ -1,4 +1,5 @@
 import CoachLayout from '@/layouts/coach-layout';
+import { BottomNav } from '@/patyourself/bottom-nav';
 import { formatOccasionDay } from '@/patyourself/occasion-date';
 
 export interface ProgressionSet {
@@ -36,14 +37,15 @@ export interface ProgressionProps {
  * a routine row on the loop's own record — with nothing in the payload saying
  * which. A fixed back link would send half its visitors somewhere they did
  * not come from, and there is no `GET /exercises/{exercise}` route for one to
- * point at in any case.
+ * point at in any case. It carries the tab bar instead: a phone has no rail, and
+ * without the bar there was no way off this screen at all.
  */
 export default function ProgressionScreen({
     exercise,
     sessions,
 }: ProgressionProps) {
     return (
-        <CoachLayout title={exercise.name}>
+        <CoachLayout title={exercise.name} bottomNav={<BottomNav />}>
             <div className="flex flex-col gap-6">
                 <p className="text-sm text-foreground">{exercise.name}</p>
 
