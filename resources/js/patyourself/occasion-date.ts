@@ -6,6 +6,9 @@
  * the string already *is* the user's day. Letting `Date` reinterpret it in the
  * browser's zone shifts a late-evening occasion onto the wrong day, which is
  * exactly the confusion an outcome history cannot afford.
+ *
+ * The locale is named because the page is rendered twice, by the server and
+ * then by the browser, and their own defaults disagree: "Dec 31", "31 Dec".
  */
 export function formatOccasionDay(
     iso: string,
@@ -19,7 +22,7 @@ export function formatOccasionDay(
     const [year, month, day] = datePart.split('-').map(Number);
 
     return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString(
-        undefined,
+        'en-GB',
         { ...options, timeZone: 'UTC' },
     );
 }
