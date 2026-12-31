@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import type { MouseEvent } from 'react';
 
 import CoachLayout from '@/layouts/coach-layout';
 import { cn } from '@/lib/utils';
@@ -105,18 +106,39 @@ function InboxItem({ notification }: { notification: NotificationData }) {
         return <div className={className}>{content}</div>;
     }
 
+    const href = `/loops/${notification.intention_id}`;
+
+    // Marking read redirects back to the inbox, so it cannot run beside the
+    // visit to the loop: whichever answers last is the page left on screen. It
+    // goes first and the loop follows. A click the browser handles itself — a
+    // new tab, a new window — needs no visit from here.
+    const openUnread = (event: MouseEvent) => {
+        const opensElsewhere =
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+
+        if (!opensElsewhere) {
+            event.preventDefault();
+        }
+
+        router.patch(
+            `/inbox/${notification.id}/read`,
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    if (!opensElsewhere) {
+                        router.visit(href);
+                    }
+                },
+            },
+        );
+    };
+
     return (
         <Link
-            href={`/loops/${notification.intention_id}`}
-            onClick={() => {
-                if (unread) {
-                    router.patch(
-                        `/inbox/${notification.id}/read`,
-                        {},
-                        { preserveScroll: true, preserveState: true },
-                    );
-                }
-            }}
+            href={href}
+            onClick={unread ? openUnread : undefined}
             className={cn(
                 className,
                 'hover:border-foreground/20 hover:bg-accent/40',

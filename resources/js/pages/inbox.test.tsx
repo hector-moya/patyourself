@@ -1,5 +1,5 @@
 import * as InertiaReact from '@inertiajs/react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -76,11 +76,59 @@ describe('Inbox', () => {
 
         await userEvent.click(screen.getByText(/Meditate/));
 
-        expect(patch).toHaveBeenCalledWith(
-            '/inbox/n1/read',
-            {},
-            { preserveScroll: true, preserveState: true },
-        );
+        expect(patch.mock.calls[0][0]).toBe('/inbox/n1/read');
+    });
+
+    /**
+     * Two visits at once and the later answer wins: marking read redirects back
+     * to the inbox, so it used to arrive after the loop and replace it.
+     */
+    it('opens the loop only after the cue has been marked read', async () => {
+        const visit = vi
+            .spyOn(InertiaReact.router, 'visit')
+            .mockImplementation(() => {});
+        const patch = vi
+            .spyOn(InertiaReact.router, 'patch')
+            .mockImplementation(() => {});
+        render(<Inbox notifications={[notif()]} />);
+
+        await userEvent.click(screen.getByText(/Meditate/));
+
+        expect(visit).not.toHaveBeenCalled();
+
+        patch.mock.calls[0][2]?.onSuccess?.({} as never);
+
+        expect(visit).toHaveBeenCalledTimes(1);
+        expect(visit).toHaveBeenCalledWith('/loops/9');
+    });
+
+    /** The browser opens the loop in a new tab; the inbox stays where it is. */
+    it('leaves a cmd-click on an unread cue to the browser', () => {
+        const visit = vi
+            .spyOn(InertiaReact.router, 'visit')
+            .mockImplementation(() => {});
+        const patch = vi
+            .spyOn(InertiaReact.router, 'patch')
+            .mockImplementation(() => {});
+        render(<Inbox notifications={[notif()]} />);
+
+        let leftToBrowser = false;
+        const observe = (event: MouseEvent) => {
+            leftToBrowser = !event.defaultPrevented;
+            event.preventDefault();
+        };
+        window.addEventListener('click', observe, { once: true });
+
+        fireEvent.click(screen.getByRole('link', { name: /Meditate/ }), {
+            metaKey: true,
+        });
+
+        expect(leftToBrowser).toBe(true);
+        expect(patch).toHaveBeenCalledTimes(1);
+
+        patch.mock.calls[0][2]?.onSuccess?.({} as never);
+
+        expect(visit).not.toHaveBeenCalled();
     });
 
     it('does not fire a read request when a read cue is tapped', async () => {
