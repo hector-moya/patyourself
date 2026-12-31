@@ -97,6 +97,24 @@ class AuthenticationTest extends TestCase
         $response->assertTooManyRequests();
     }
 
+    /**
+     * The Back button replays a page from the browser's own history, without
+     * asking the server. Encrypting it, and dropping the key on the way out, is
+     * what keeps the last private page from being shown after logging out.
+     */
+    public function test_logging_out_makes_the_browser_history_unreadable(): void
+    {
+        $user = User::factory()->create();
+
+        $dashboard = $this->actingAs($user)->get(route('dashboard'))->assertOk()->inertiaPage();
+        $this->assertTrue($dashboard['encryptHistory'] ?? false);
+        $this->assertArrayNotHasKey('clearHistory', $dashboard);
+
+        $this->post(route('logout'))->assertRedirect(route('home'));
+
+        $this->assertTrue($this->get(route('home'))->inertiaPage()['clearHistory'] ?? false);
+    }
+
     public function test_a_rate_limited_login_form_is_told_how_long_to_wait(): void
     {
         $user = User::factory()->create();

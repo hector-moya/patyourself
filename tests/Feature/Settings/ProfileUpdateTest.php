@@ -205,4 +205,13 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_deleting_the_account_makes_the_browser_history_unreadable(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'password']);
+
+        $this->assertTrue($this->get(route('home'))->inertiaPage()['clearHistory'] ?? false);
+    }
 }

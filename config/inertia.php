@@ -27,6 +27,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | History
+    |--------------------------------------------------------------------------
+    |
+    | Every page's data is kept in the browser's history, so that Back needs no
+    | request. Encrypting it lets logging out drop the key, after which Back can
+    | no longer show a private page. Only works over HTTPS or on localhost.
+    |
+    */
+
+    'history' => [
+
+        'encrypt' => true,
+
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Pages
     |--------------------------------------------------------------------------
     |

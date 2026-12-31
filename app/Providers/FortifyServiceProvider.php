@@ -15,10 +15,12 @@ use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse as FailedLinkContract;
 use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedResetContract;
+use Laravel\Fortify\Contracts\LogoutResponse as LogoutContract;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse as SuccessfulLinkContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse;
+use Laravel\Fortify\Http\Responses\LogoutResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -28,6 +30,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->registerLogoutResponse();
         $this->registerPasswordResetResponses();
     }
 
@@ -39,6 +42,23 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+    }
+
+    /**
+     * Drop the key to the browser's encrypted history on the way out, so that
+     * Back cannot show a private page (see `history` in config/inertia.php).
+     */
+    private function registerLogoutResponse(): void
+    {
+        $this->app->bind(LogoutContract::class, fn () => new class extends LogoutResponse
+        {
+            public function toResponse($request): Response
+            {
+                Inertia::clearHistory();
+
+                return parent::toResponse($request);
+            }
+        });
     }
 
     /**
