@@ -44,6 +44,7 @@ describe('CatchUp', () => {
                     }),
                 ]}
                 showing_all={false}
+                has_older={false}
             />,
         );
 
@@ -54,13 +55,25 @@ describe('CatchUp', () => {
     });
 
     it('dates each occasion by the day it happened', () => {
-        render(<CatchUp occurrences={[occurrence()]} showing_all={false} />);
+        render(
+            <CatchUp
+                occurrences={[occurrence()]}
+                showing_all={false}
+                has_older={false}
+            />,
+        );
 
         expect(screen.getByText(/24 Aug/i)).toBeInTheDocument();
     });
 
     it('asks for the reason only once a failure is chosen', async () => {
-        render(<CatchUp occurrences={[occurrence()]} showing_all={false} />);
+        render(
+            <CatchUp
+                occurrences={[occurrence()]}
+                showing_all={false}
+                has_older={false}
+            />,
+        );
 
         expect(
             screen.queryByLabelText(/what happened, in your words/i),
@@ -74,7 +87,13 @@ describe('CatchUp', () => {
     });
 
     it('offers a skip as its own outcome, not a softer failure', () => {
-        render(<CatchUp occurrences={[occurrence()]} showing_all={false} />);
+        render(
+            <CatchUp
+                occurrences={[occurrence()]}
+                showing_all={false}
+                has_older={false}
+            />,
+        );
 
         expect(screen.getByText(/never happened/i)).toBeInTheDocument();
     });
@@ -88,6 +107,7 @@ describe('CatchUp', () => {
                     occurrence({ id: 3 }),
                 ]}
                 showing_all={false}
+                has_older={false}
             />,
         );
 
@@ -97,7 +117,9 @@ describe('CatchUp', () => {
     });
 
     it('states the empty case plainly, without congratulating', () => {
-        render(<CatchUp occurrences={[]} showing_all={false} />);
+        render(
+            <CatchUp occurrences={[]} showing_all={false} has_older={false} />,
+        );
 
         expect(
             screen.getByText(/nothing waiting to be logged/i),
@@ -109,14 +131,24 @@ describe('CatchUp', () => {
 
     it('offers the whole backlog behind an explicit control', () => {
         const { rerender } = render(
-            <CatchUp occurrences={[occurrence()]} showing_all={false} />,
+            <CatchUp
+                occurrences={[occurrence()]}
+                showing_all={false}
+                has_older={false}
+            />,
         );
 
         expect(
             screen.getByRole('link', { name: /show everything further back/i }),
         ).toHaveAttribute('href', '/catch-up?since=all');
 
-        rerender(<CatchUp occurrences={[occurrence()]} showing_all={true} />);
+        rerender(
+            <CatchUp
+                occurrences={[occurrence()]}
+                showing_all={true}
+                has_older={false}
+            />,
+        );
 
         expect(
             screen.queryByRole('link', {
@@ -124,4 +156,30 @@ describe('CatchUp', () => {
             }),
         ).not.toBeInTheDocument();
     });
+
+    /**
+     * Asking for everything further back returns the same capped list when the
+     * recent window already fills it, so the control would do nothing.
+     */
+    it.each([true, false])(
+        'says the list was cut short, and offers no control that would not lengthen it (showing all: %s)',
+        (showingAll) => {
+            render(
+                <CatchUp
+                    occurrences={[occurrence()]}
+                    showing_all={showingAll}
+                    has_older
+                />,
+            );
+
+            expect(
+                screen.getByText(/only the newest are listed/i),
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByRole('link', {
+                    name: /show everything further back/i,
+                }),
+            ).not.toBeInTheDocument();
+        },
+    );
 });

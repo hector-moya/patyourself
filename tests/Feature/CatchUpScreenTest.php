@@ -217,4 +217,28 @@ class CatchUpScreenTest extends TestCase
 
         $this->assertSame(0, ActionLog::count());
     }
+
+    /** The list is capped, so a longer one has to say that it was cut. */
+    public function test_it_says_when_older_occasions_were_left_out(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+        $action = $this->action($user);
+
+        foreach (range(1, 100) as $hours) {
+            $action->occurrences()->create(['scheduled_for' => now()->subHours($hours)]);
+        }
+
+        $this->actingAs($user)->get('/catch-up')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('occurrences', 100)
+                ->where('has_older', false));
+
+        $oldest = $action->occurrences()->create(['scheduled_for' => now()->subHours(101)]);
+
+        $this->get('/catch-up')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('occurrences', 100)
+                ->where('occurrences', fn ($rows): bool => collect($rows)->doesntContain('id', $oldest->id))
+                ->where('has_older', true));
+    }
 }

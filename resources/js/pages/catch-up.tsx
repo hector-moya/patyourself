@@ -13,6 +13,8 @@ import { store as storeOccurrenceLog } from '@/routes/occurrences/logs';
 interface CatchUpProps {
     occurrences: PendingOccurrenceData[];
     showing_all: boolean;
+    /** Whether the list was capped before its oldest occasion. */
+    has_older: boolean;
 }
 
 /**
@@ -21,11 +23,13 @@ interface CatchUpProps {
  * Deliberately quiet. There is no count, no badge and no overdue state
  * anywhere here or on the link that leads to it: an occasion stays loggable
  * forever, and a backlog is a record of what has not been written down, not a
- * debt to be settled.
+ * debt to be settled. A list that was cut short says so, without saying by how
+ * many.
  */
 export default function CatchUp({
     occurrences,
     showing_all: showingAll,
+    has_older: hasOlder,
 }: CatchUpProps) {
     const byLoop = groupByLoop(occurrences);
 
@@ -52,7 +56,14 @@ export default function CatchUp({
                     ))
                 )}
 
-                {!showingAll && (
+                {hasOlder && (
+                    <p className="text-xs text-muted-foreground">
+                        Only the newest are listed. Older ones appear as you log
+                        these.
+                    </p>
+                )}
+
+                {!showingAll && !hasOlder && (
                     <Link
                         href="/catch-up?since=all"
                         className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"

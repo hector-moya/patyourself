@@ -50,11 +50,12 @@ class CatchUpController extends Controller
                 ->where('user_id', $user->id)
                 ->where('status', Intention::STATUS_ACTIVE))
             ->orderByDesc('scheduled_for')
-            ->limit(self::LIMIT)
+            // One more than is shown, only to learn whether any were left out.
+            ->limit(self::LIMIT + 1)
             ->get();
 
         return Inertia::render('catch-up', [
-            'occurrences' => $occurrences->map(fn (Occurrence $occurrence): array => [
+            'occurrences' => $occurrences->take(self::LIMIT)->map(fn (Occurrence $occurrence): array => [
                 'id' => $occurrence->id,
                 'loop_id' => $occurrence->action->intention_id,
                 'loop_title' => $occurrence->action->intention->title,
@@ -64,6 +65,7 @@ class CatchUpController extends Controller
                 'scheduled_for' => $occurrence->scheduled_for->timezone($timezone)->toIso8601String(),
             ])->values()->all(),
             'showing_all' => $showingAll,
+            'has_older' => $occurrences->count() > self::LIMIT,
         ]);
     }
 }
