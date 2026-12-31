@@ -10,7 +10,7 @@ it covers is included here.
 
 **Expected results come from reading the code.** The Result column says what happened when each one was
 walked in Chrome on 2026-12-31 against the local site. G1, G2, G3, G4, G5, G6, G7,
-G9, G10, G11, G17, G20, G21, G22, G23, G24, G25, G26 and G28 were fixed after that run.
+G9, G10, G11, G14, G15, G17, G19, G20, G21, G22, G23, G24, G25, G26, G28, G31 and G32 were fixed after that run.
 
 ## How to read it
 
@@ -64,8 +64,8 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
-| D1 | Add an action | Ready | Pass. G14 |
-| D2 | Edit an action | Ready | Pass. G14 |
+| D1 | Add an action | Ready | Pass. G14 fixed and rechecked |
+| D2 | Edit an action | Ready | Pass. G14 fixed and rechecked |
 | D3 | Retire an action | Ready | Pass |
 
 ### E. Logging
@@ -77,7 +77,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | E3 | Log "Did not hold" | Ready | Pass |
 | E4 | Log "Never happened" | Ready | Pass |
 | E5 | Log a cue-anchored action | Ready | Partial, G16 |
-| E6 | Catch up on past days | Ready | Partial, G26, G14. G26 fixed and rechecked the same day |
+| E6 | Catch up on past days | Ready | Partial, G26, G14. Both fixed and rechecked |
 
 ### F. Experiments
 
@@ -86,7 +86,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | F1 | Give a verdict at the review date | Setup, S5 | Partial, G5. Fixed and rechecked the same day |
 | F2 | End an experiment early | Ready | Partial, G5, G28. Fixed and rechecked the same day |
 | F3 | Start the next experiment, same cadence | Ready | **Fail**, G2. Fixed and rechecked the same day |
-| F4 | Start the next experiment, new cadence | Ready | Pass. G14 |
+| F4 | Start the next experiment, new cadence | Ready | Pass. G14 fixed and rechecked |
 | F5 | Compare past experiments | Ready | Pass. G18 |
 
 ### G. Record and progress
@@ -95,14 +95,14 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | --- | --- | --- | --- |
 | R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day, G9 fixed and covered by a test |
 | R2 | Read one loop's record | Ready | Partial, G8 |
-| R3 | Keep a note | Ready | Pass. G14 |
-| R4 | Export everything | Ready | Pass. G19. Both formats fetched in the page, not saved as files |
+| R3 | Keep a note | Ready | Pass. G14 fixed and rechecked |
+| R4 | Export everything | Ready | Pass. G19 fixed and rechecked, G33. Both formats fetched in the page, not saved as files |
 
 ### H. Reminders and inbox
 
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
-| H1 | Get a cue in the inbox | Setup, S3 | Pass. G15 |
+| H1 | Get a cue in the inbox | Setup, S3 | Pass. G15 fixed and rechecked |
 | H2 | Read cues | Setup, S3 | **Fail**, G7. Fixed and rechecked the same day |
 | H3 | Choose how reminders arrive | Ready | Pass |
 | H4 | Receive reminder emails | Setup, S2 S3 S4 | **Fail**, G25. Fixed and rechecked the same day. Every-cue emails and Off pass |
@@ -116,7 +116,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | I2 | Change password | Ready | Pass |
 | I3 | Turn two-factor on and off | Ready | Pass |
 | I4 | Add and remove a passkey | Manual, S2 | Not run, needs a person |
-| I5 | Change timezone | Ready | **Fail**, G20, G11. Fixed and rechecked the same day |
+| I5 | Change timezone | Ready | **Fail**, G20, G11. Fixed and rechecked the same day. G32 fixed and rechecked |
 | I6 | Change appearance | Ready | Pass |
 | I7 | Read the Claude connector page | Ready | Pass |
 | I8 | Delete the account | Ready, throwaway account only | Pass |
@@ -140,8 +140,8 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | --- | --- | --- | --- |
 | K1 | Turn a loop into a gym loop | Ready | Pass |
 | K2 | Build a routine | Setup, S6 | Pass. G13 |
-| K3 | Record a session | Setup, S6 | Partial, G4, G14. G4 fixed and rechecked the same day |
-| K4 | Look back at one exercise | Setup, S6 | Partial, G10, G31. G10 fixed and rechecked the same day |
+| K3 | Record a session | Setup, S6 | Partial, G4, G14. Both fixed and rechecked |
+| K4 | Look back at one exercise | Setup, S6 | Partial, G10, G31. Both fixed and rechecked |
 
 ### L. Claude connector
 
@@ -204,14 +204,16 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 
 | ID | What | Where | Seen in |
 | --- | --- | --- | --- |
-| **G14** | Raw validation text reaches people: "The time field is required when kind is clock.", "The anchor field is required when kind is anchored.", "The action title field is required when cadence is change.", "The title field must be a string.", and "The reason / body / reps field is required." | Form requests | D1, D2, E6, F4, K3, R3 |
-| **G15** | Inbox cues name the loop but not the action, so several rows read the same: "Morning pages — due now" | Inbox | H1 |
+| **G14** | **Fixed:** each form says what is missing in the words on the screen, such as "Pick a time." Raw validation text reaches people: "The time field is required when kind is clock.", "The anchor field is required when kind is anchored.", "The action title field is required when cadence is change.", "The title field must be a string.", and "The reason / body / reps field is required." | Form requests | D1, D2, E6, F4, K3, R3 |
+| **G15** | **Fixed:** the action comes first with the loop under it, and a cue from an earlier day carries that day. Inbox cues name the loop but not the action, so several rows read the same: "Morning pages — due now" | Inbox | H1 |
 | **G8** | With only skipped occasions, Progress and the record say "the record starts on the first occasion you log". The progress card already has this fix, uncommitted | `progress/index.tsx:107`, `record.tsx:205` | R1, R2 |
 | **G9** | **Fixed**, covered by a test only: the test account now has 3 of 8 versions ahead, so the line does not show. With 4 versions running and all ahead, Progress says "Both running versions" | `progress/index.tsx:146` | R1 |
 | **G18** | A second version whose first had no outcomes is described as "First version · nothing to compare against yet" | Progress card | F5, R1 |
-| **G19** | The export's file name and "Exported" stamp use UTC, so they carried yesterday's date | `ExportController.php` | R4 |
+| **G19** | **Fixed:** both use the person's own timezone. The export's file name and "Exported" stamp use UTC, so they carried yesterday's date | `ExportController.php` | R4 |
+| **G32** | **Fixed.** Browsers still report old timezone names: Chrome says `Asia/Calcutta` for India. **"Use this" on the timezone screen then selected the first zone in the list**, Africa/Abidjan, ready to be saved. Sign-up dropped the name where the server does not know the old ones, leaving the account with no timezone. Found because CI is such a server | `settings/timezone.tsx`, `CreateNewUser.php` | A2, I5 |
+| **G33** | Inside the export every other time is in UTC, so in the Markdown file a 07:30 occasion in Brisbane reads as 21:30 the day before. Found while fixing G19 | `RecordExport.php` | R4 |
 | **G29** | On narrow phones the Loops header is too wide. At 360px "New loop" is cut off and the page scrolls sideways. At 390px it fits | Loops header | M2 |
-| **G31** | The exercise history logs a hydration error, because the server writes "Dec 31" and the browser "31 Dec". Found while rechecking G10, with the Vite dev server running | `occasion-date.ts` | K4 |
+| **G31** | **Fixed:** both write "31 Dec". The exercise history logs a hydration error, because the server writes "Dec 31" and the browser "31 Dec". Found while rechecking G10, with the Vite dev server running | `occasion-date.ts` | K4 |
 | **G27** | The Companion page logs a hydration error in the console, because server and browser each stamp their own time | Companion clock | M1 |
 
 ### Privacy and security
@@ -500,7 +502,7 @@ IDs here start with R, so they do not clash with the gaps above.
 
 ### H1. Get a cue in the inbox
 - **Needs:** an action due a minute ago, S3.
-- **Expect:** a badge on Inbox, and "{loop name} — due now" with a dot. Running the command again adds nothing.
+- **Expect:** a badge on Inbox, and "{action} — due now" with the loop under it and a dot. A cue from an earlier day shows that day in place of "due now". Running the command again adds nothing.
 - **Also try:** logging the occasion, which clears its cue.
 
 ### H2. Read cues
@@ -549,7 +551,7 @@ IDs here start with R, so they do not clash with the gaps above.
 
 ### I5. Change timezone
 - **Steps:** **Settings → Timezone** → pick another → **Save**. Check Today and a cadence line. Change it back.
-- **Expect:** the zone from sign-up is preselected. If the browser differs, **Use this** offers its zone. A 07:30 action stays at 07:30 in the new zone, and past outcomes do not move. "Timezone updated." confirms the save.
+- **Expect:** the zone from sign-up is preselected. If the browser differs, **Use this** offers its zone, under the modern name when the browser reports an old one. A 07:30 action stays at 07:30 in the new zone, and past outcomes do not move. "Timezone updated." confirms the save.
 
 ### I6. Change appearance
 - **Steps:** **Settings → Appearance** → Light, Dark, System.
