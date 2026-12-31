@@ -242,4 +242,16 @@ class TimezoneScreenTest extends TestCase
         $this->assertDatabaseHas('occurrences', ['id' => $future->id]);
         $this->assertTrue($action->fresh()->series_started_at->equalTo($originalAnchor));
     }
+
+    /** Pressing Save without a change still deserves the same answer. */
+    public function test_saving_the_timezone_is_confirmed(): void
+    {
+        $user = User::factory()->create(['timezone' => 'Australia/Brisbane']);
+
+        foreach (['Europe/London', 'Europe/London'] as $timezone) {
+            $this->actingAs($user)
+                ->patch(route('timezone.update'), ['timezone' => $timezone])
+                ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Timezone updated.']);
+        }
+    }
 }

@@ -47,6 +47,8 @@ class TimezoneController extends Controller
 
         $user->update(['timezone' => $timezone]);
 
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Timezone updated.')]);
+
         // A no-op save — e.g. pressing Save without touching the control —
         // has nothing to move.
         if ($previousTimezone === $timezone) {
