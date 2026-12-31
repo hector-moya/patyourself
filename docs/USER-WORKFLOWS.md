@@ -9,8 +9,8 @@ whatever comes next). `docs/UAT.md` is the earlier checklist from the first-run 
 it covers is included here.
 
 **Expected results come from reading the code.** The Result column says what happened when each one was
-walked in Chrome on 2026-12-31 against the local site. G1, G2, G4, G5, G7, G11,
-G17, G20, G25 and G28 were fixed after that run.
+walked in Chrome on 2026-12-31 against the local site. G1, G2, G3, G4, G5, G6, G7,
+G9, G10, G11, G17, G20, G25, G26 and G28 were fixed after that run.
 
 ## How to read it
 
@@ -77,7 +77,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | E3 | Log "Did not hold" | Ready | Pass |
 | E4 | Log "Never happened" | Ready | Pass |
 | E5 | Log a cue-anchored action | Ready | Partial, G16 |
-| E6 | Catch up on past days | Ready | Partial, G26, G14 |
+| E6 | Catch up on past days | Ready | Partial, G26, G14. G26 fixed and rechecked the same day |
 
 ### F. Experiments
 
@@ -93,7 +93,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
-| R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day |
+| R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day, G9 fixed and covered by a test |
 | R2 | Read one loop's record | Ready | Partial, G8 |
 | R3 | Keep a note | Ready | Pass. G14 |
 | R4 | Export everything | Ready | Pass. G19. Both formats fetched in the page, not saved as files |
@@ -106,7 +106,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | H2 | Read cues | Setup, S3 | **Fail**, G7. Fixed and rechecked the same day |
 | H3 | Choose how reminders arrive | Ready | Pass |
 | H4 | Receive reminder emails | Setup, S2 S3 S4 | **Fail**, G25. Fixed and rechecked the same day. Every-cue emails and Off pass |
-| H5 | Log straight from an email | Setup, S2 S3 S4 | Partial, G3, G6, G30 |
+| H5 | Log straight from an email | Setup, S2 S3 S4 | Partial, G3, G6, G30. G3 and G6 fixed and rechecked the same day |
 
 ### I. Settings
 
@@ -141,7 +141,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | K1 | Turn a loop into a gym loop | Ready | Pass |
 | K2 | Build a routine | Setup, S6 | Pass. G13 |
 | K3 | Record a session | Setup, S6 | Partial, G4, G14. G4 fixed and rechecked the same day |
-| K4 | Look back at one exercise | Setup, S6 | Partial, G10 |
+| K4 | Look back at one exercise | Setup, S6 | Partial, G10, G31. G10 fixed and rechecked the same day |
 
 ### L. Claude connector
 
@@ -158,7 +158,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
 | M1 | Move around the app | Ready | Pass. G27 |
-| M2 | Use it at phone width | Ready | Partial, G29, G10 |
+| M2 | Use it at phone width | Ready | Partial, G29, G10. G10 fixed and rechecked the same day |
 | M3 | Install it as an app | Manual | Not run, needs a person |
 | M4 | Keep one person's data from another | Ready | Pass, 8 of 8 refused |
 
@@ -189,11 +189,11 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G4** | **Fixed:** the outcome replaces the form, and a refused second press says so. Logging from the gym session screen shows no confirmation. The form stays as it was, and a second press is refused with nothing shown. The outcome is stored once | `training/session.tsx:92`, `verdict-form.tsx:85`, `OccurrenceLogController.php:25` | K3 |
 | **G5** | **Fixed:** the experiment card shows both, and a message confirms the save. A verdict and its note leave no trace on the page once given, until a newer version replaces that one | `experiment-header.tsx:109` | F1, F2 |
 | **G28** | **Fixed:** a message says it was not saved. A second verdict from another tab is refused, but its message sits on a form that disappears at the same moment. The person believes it was saved | `conclude-experiment-form.tsx:70` | F2 |
-| **G3** | The email's "the strategy didn't hold" link opens the loop page, which has no way to log | `ActionDueNotification.php:81` | H5 |
-| **G6** | The page after an email log says "You can change this in the app." Outcomes cannot be changed | `quick-log.blade.php:56` | H5 |
+| **G3** | **Fixed:** it opens that occasion, with the form to log it, also after a login. The email's "the strategy didn't hold" link opens the loop page, which has no way to log | `ActionDueNotification.php:81` | H5 |
+| **G6** | **Fixed** by wording: the page says an outcome stays as it was logged, and links to where a note can be written. The page after an email log says "You can change this in the app." Outcomes cannot be changed | `quick-log.blade.php:56` | H5 |
 | **G16** | A cue-anchored action opens again after each log. That is deliberate and tested, but "N left" then never reaches 0 and the finished message never shows for that person | `TodaysOccasions.php:78-92`, `dashboard.tsx:259` | E5 |
-| **G26** | "Show everything further back" stops at 100 rows without saying so. The test account had 819 | `CatchUpController.php:28,53` | E6 |
-| **G10** | The exercise history screen has no back button, and no tab bar at phone width, so it is a dead end there | `training/progression.tsx:46` | K4, M2 |
+| **G26** | **Fixed:** the list says that only the newest are shown. The limit of 100 stays. "Show everything further back" stops at 100 rows without saying so. The test account had 819 | `CatchUpController.php:28,53` | E6 |
+| **G10** | **Fixed** with the tab bar. There is still no back button, on purpose: two screens lead here. The exercise history screen has no back button, and no tab bar at phone width, so it is a dead end there | `training/progression.tsx:46` | K4, M2 |
 | **G11** | **Fixed.** Saving the timezone shows no confirmation. Profile, password and reminders all do | `TimezoneController.php:54,76` | I5 |
 | **G24** | Changing the email address locks the person out of the app until they verify, but no email is sent. They have to press resend | Profile update | I1 |
 | **G22** | The 6th quick login shows a bare "429 Too Many Requests" with no guidance | `FortifyServiceProvider.php` | A4 |
@@ -207,10 +207,11 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G14** | Raw validation text reaches people: "The time field is required when kind is clock.", "The anchor field is required when kind is anchored.", "The action title field is required when cadence is change.", "The title field must be a string.", and "The reason / body / reps field is required." | Form requests | D1, D2, E6, F4, K3, R3 |
 | **G15** | Inbox cues name the loop but not the action, so several rows read the same: "Morning pages — due now" | Inbox | H1 |
 | **G8** | With only skipped occasions, Progress and the record say "the record starts on the first occasion you log". The progress card already has this fix, uncommitted | `progress/index.tsx:107`, `record.tsx:205` | R1, R2 |
-| **G9** | With 4 versions running and all ahead, Progress says "Both running versions" | `progress/index.tsx:146` | R1 |
+| **G9** | **Fixed**, covered by a test only: the test account now has 3 of 8 versions ahead, so the line does not show. With 4 versions running and all ahead, Progress says "Both running versions" | `progress/index.tsx:146` | R1 |
 | **G18** | A second version whose first had no outcomes is described as "First version · nothing to compare against yet" | Progress card | F5, R1 |
 | **G19** | The export's file name and "Exported" stamp use UTC, so they carried yesterday's date | `ExportController.php` | R4 |
 | **G29** | On narrow phones the Loops header is too wide. At 360px "New loop" is cut off and the page scrolls sideways. At 390px it fits | Loops header | M2 |
+| **G31** | The exercise history logs a hydration error, because the server writes "Dec 31" and the browser "31 Dec". Found while rechecking G10, with the Vite dev server running | `occasion-date.ts` | K4 |
 | **G27** | The Companion page logs a hydration error in the console, because server and browser each stamp their own time | Companion clock | M1 |
 
 ### Privacy and security
