@@ -114,15 +114,21 @@ class ActionDueNotificationTest extends TestCase
         }
     }
 
-    public function test_the_cue_email_names_the_action_and_links_to_the_app(): void
+    /**
+     * The didn't-hold link has to land where the reason can be written. The
+     * loop page has no way to log, so it goes to the occasion itself.
+     */
+    public function test_the_cue_email_names_the_action_and_links_to_its_occasion(): void
     {
         $user = User::factory()->create(['email_reminders' => User::EMAIL_REMINDERS_EVERY_CUE]);
         $action = $this->action($user);
 
-        $mail = (new ActionDueNotification($this->occurrenceFor($action)))->toMail($user)->render();
+        $occurrence = $this->occurrenceFor($action);
+
+        $mail = (new ActionDueNotification($occurrence))->toMail($user)->render();
 
         $this->assertStringContainsString('Read ten pages', $mail);
         $this->assertStringContainsString('Read before bed', $mail);
-        $this->assertStringContainsString(route('loops.show', $action->intention_id), $mail);
+        $this->assertStringContainsString(route('training.session.show', $occurrence), $mail);
     }
 }

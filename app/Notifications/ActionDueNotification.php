@@ -77,8 +77,9 @@ class ActionDueNotification extends Notification implements ShouldQueue
             ->action('Done', $links['done'])
             ->line("[Didn't happen]({$links['skipped']})")
             // Not one-click on purpose: a failure carries your own reason, and
-            // this link opens the app so you can write it.
-            ->line("[It happened and the strategy didn't hold](".route('loops.show', $loop->id).')')
+            // this link opens the occasion in the app so you can write it. The
+            // session screen serves every action, with a routine or without.
+            ->line("[It happened and the strategy didn't hold](".route('training.session.show', $this->occurrence).')')
             ->line('[Manage your reminders]('.route('notifications.edit').')');
     }
 

@@ -10,6 +10,7 @@ use App\Notifications\ActionDueNotification;
 use App\Notifications\DailyDigestNotification;
 use App\Services\Scheduling\TodaysOccasion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
@@ -99,9 +100,16 @@ class QuickLogLinksTest extends TestCase
         // The failure path must still be a real link into the app — plain
         // text with no anchor would leave the mail with no clickable route
         // into the app for this outcome at all.
-        $loop = $occurrence->action->intention;
-        preg_match('#href="('.preg_quote(route('loops.show', $loop->id), '#').')"#', $rendered, $failureLink);
+        preg_match('#href="('.preg_quote(route('training.session.show', $occurrence), '#').')"#', $rendered, $failureLink);
         $this->assertNotEmpty($failureLink, 'The failure outcome must deep-link into the app as a real anchor, not plain text.');
+
+        // And it must open where the reason can be written.
+        $this->actingAs($user)->get($failureLink[1])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('training/session')
+                ->where('occurrence_id', $occurrence->id)
+                ->where('logged_outcome', null));
     }
 
     public function test_the_digest_carries_a_working_done_link_per_row_not_just_the_first(): void
