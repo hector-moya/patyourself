@@ -146,4 +146,23 @@ class QuickLogTest extends TestCase
 
         $this->assertDatabaseCount('action_logs', 0);
     }
+
+    /**
+     * Outcomes are append-only, so the page must not promise otherwise. A
+     * mis-tap is answered with a note, and the link goes where one is written.
+     */
+    public function test_it_does_not_promise_that_the_outcome_can_be_changed(): void
+    {
+        $occurrence = $this->occurrence();
+        $url = $this->signedUrl($occurrence, 'completed');
+        $record = route('loops.record', $occurrence->action->intention_id);
+
+        foreach (['first click', 'second click'] as $click) {
+            $this->get($url)
+                ->assertOk()
+                ->assertDontSee('You can change this')
+                ->assertSee('stays as it was logged')
+                ->assertSee('href="'.$record.'"', false);
+        }
+    }
 }

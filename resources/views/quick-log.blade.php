@@ -53,7 +53,8 @@
                 </p>
 
                 <p class="mt-4 text-xs text-muted-foreground">
-                    You can change this in the app.
+                    An outcome stays as it was logged. If this one is wrong, say so in
+                    <a href="{{ $recordUrl }}" class="underline underline-offset-2 hover:text-foreground">a note on the loop's record</a>.
                 </p>
 
                 <a

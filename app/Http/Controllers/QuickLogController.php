@@ -30,6 +30,8 @@ class QuickLogController extends Controller
 
         $occurrence->loadMissing(['action.intention.user', 'log']);
 
+        $recordUrl = route('loops.record', $occurrence->action->intention_id);
+
         // Idempotent by reading the record rather than by storing new state:
         // this is what gives the signed link single-use semantics, and it makes
         // a double click correct instead of a second write.
@@ -38,6 +40,7 @@ class QuickLogController extends Controller
                 'title' => $occurrence->action->title,
                 'outcome' => $occurrence->log->outcome,
                 'alreadyLogged' => true,
+                'recordUrl' => $recordUrl,
             ]);
         }
 
@@ -52,6 +55,7 @@ class QuickLogController extends Controller
             'title' => $occurrence->action->title,
             'outcome' => $outcome,
             'alreadyLogged' => false,
+            'recordUrl' => $recordUrl,
         ]);
     }
 }
