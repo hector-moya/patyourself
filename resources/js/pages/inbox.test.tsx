@@ -21,7 +21,9 @@ function notif(overrides: Partial<NotificationData> = {}): NotificationData {
         action_id: 5,
         intention_id: 9,
         title: 'Meditate',
-        fired_at: '2026-06-15T07:00:00Z',
+        action_title: null,
+        fired_at: '2026-06-15T07:00:00+00:00',
+        fired_today: true,
         read_at: null,
         ...overrides,
     };
@@ -178,5 +180,65 @@ describe('Inbox', () => {
         render(<Inbox notifications={[notif()]} />);
 
         expect(screen.getByText(/due now/i)).toBeInTheDocument();
+    });
+
+    /** Two actions on one loop used to read the same, line for line. */
+    it('names the action first and the loop under it', () => {
+        render(
+            <Inbox
+                notifications={[
+                    notif({
+                        title: 'Morning pages',
+                        action_title: 'Write three pages',
+                    }),
+                ]}
+            />,
+        );
+
+        expect(
+            screen.getByText('Write three pages — due now'),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Morning pages')).toBeInTheDocument();
+    });
+
+    it('names the loop once when the action has the same name', () => {
+        render(
+            <Inbox
+                notifications={[
+                    notif({ title: 'Meditate', action_title: 'Meditate' }),
+                ]}
+            />,
+        );
+
+        expect(screen.getAllByText(/Meditate/)).toHaveLength(1);
+    });
+
+    it('gives the time alone for a cue from today', () => {
+        render(
+            <Inbox
+                notifications={[
+                    notif({ fired_at: '2026-06-15T17:00:00+10:00' }),
+                ]}
+            />,
+        );
+
+        expect(screen.getByText('17:00')).toBeInTheDocument();
+    });
+
+    /** The same daily cue otherwise repeats, one row per day, all "due now". */
+    it('gives the day of an older cue and does not call it due now', () => {
+        render(
+            <Inbox
+                notifications={[
+                    notif({
+                        fired_at: '2026-06-15T17:00:00+10:00',
+                        fired_today: false,
+                    }),
+                ]}
+            />,
+        );
+
+        expect(screen.getByText('Mon 15 Jun, 17:00')).toBeInTheDocument();
+        expect(screen.queryByText(/due now/i)).not.toBeInTheDocument();
     });
 });

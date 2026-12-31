@@ -4,6 +4,7 @@ import type { MouseEvent } from 'react';
 import CoachLayout from '@/layouts/coach-layout';
 import { cn } from '@/lib/utils';
 import { BottomNav } from '@/patyourself/bottom-nav';
+import { formatOccasionDay } from '@/patyourself/occasion-date';
 import type { NotificationData } from '@/patyourself/types';
 
 interface InboxProps {
@@ -65,6 +66,8 @@ function InboxItem({ notification }: { notification: NotificationData }) {
     );
 
     const isRevision = notification.type === 'strategy_revised';
+    const loop = notification.title;
+    const name = notification.action_title ?? loop ?? 'Action';
 
     const content = (
         <>
@@ -83,9 +86,16 @@ function InboxItem({ notification }: { notification: NotificationData }) {
                     )}
                 >
                     {isRevision
-                        ? `${notification.title ?? 'Your plan'} — plan updated`
-                        : `${notification.title ?? 'Action'} — due now`}
+                        ? `${loop ?? 'Your plan'} — plan updated`
+                        : notification.fired_today
+                          ? `${name} — due now`
+                          : name}
                 </span>
+                {!isRevision && loop !== null && loop !== name && (
+                    <span className="text-xs text-muted-foreground">
+                        {loop}
+                    </span>
+                )}
                 {isRevision && notification.approach && (
                     <span className="text-xs text-muted-foreground">
                         {notification.approach}
@@ -94,7 +104,7 @@ function InboxItem({ notification }: { notification: NotificationData }) {
             </span>
             {!isRevision && (
                 <span className="shrink-0 text-xs text-muted-foreground">
-                    {formatFiredAt(notification.fired_at)}
+                    {formatFiredAt(notification)}
                 </span>
             )}
         </>
@@ -149,15 +159,19 @@ function InboxItem({ notification }: { notification: NotificationData }) {
     );
 }
 
-function formatFiredAt(firedAt: string | null): string {
-    if (!firedAt) {
+/**
+ * "17:00" today, "Mon 15 Jun, 17:00" before that. Without the day a daily cue
+ * reads the same on every row. Taken from the string as sent, which is already
+ * on the user's clock.
+ */
+function formatFiredAt({ fired_at, fired_today }: NotificationData): string {
+    if (!fired_at) {
         return '';
     }
 
-    return new Date(firedAt).toLocaleTimeString(undefined, {
-        hour: 'numeric',
-        minute: '2-digit',
-    });
+    const time = fired_at.slice(11, 16);
+
+    return fired_today ? time : `${formatOccasionDay(fired_at)}, ${time}`;
 }
 
 function EmptyState() {

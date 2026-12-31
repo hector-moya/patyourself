@@ -234,8 +234,12 @@ export interface NotificationData {
     type?: 'action_due' | 'strategy_revised';
     action_id: number | null;
     intention_id: number | null;
+    /** The loop's name. */
     title: string | null;
+    action_title: string | null;
+    /** On the user's own clock, offset included. */
     fired_at: string | null;
+    fired_today: boolean;
     change_reason?: string | null;
     approach?: string | null;
     read_at: string | null;
