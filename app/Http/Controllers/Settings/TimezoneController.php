@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Action;
 use App\Models\Intention;
 use App\Services\Scheduling\ReanchorsSeries;
+use App\Services\Scheduling\TimezoneNames;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -22,7 +23,10 @@ use Inertia\Response;
  */
 class TimezoneController extends Controller
 {
-    public function __construct(private readonly ReanchorsSeries $reanchor) {}
+    public function __construct(
+        private readonly ReanchorsSeries $reanchor,
+        private readonly TimezoneNames $names,
+    ) {}
 
     public function edit(Request $request): Response
     {
@@ -31,6 +35,10 @@ class TimezoneController extends Controller
         return Inertia::render('settings/timezone', [
             'timezone' => $current,
             'timezones' => $this->selectableTimezones($current),
+            // The browser may report a name the list does not offer. The page
+            // needs the option it stands for: picking a value a <select> has
+            // no option for lands on the first one instead.
+            'modernNames' => $this->names->replacements(),
         ]);
     }
 

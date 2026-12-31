@@ -5,13 +5,15 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
-use DateTimeZone;
+use App\Services\Scheduling\TimezoneNames;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
+
+    public function __construct(private readonly TimezoneNames $timezones) {}
 
     /**
      * Validate and create a newly registered user.
@@ -45,9 +47,9 @@ class CreateNewUser implements CreatesNewUsers
      * recognise. Anything unrecognised is simply dropped, and the account falls
      * back to the app default exactly as it did before.
      *
-     * `ALL_WITH_BC` rather than `timezone_identifiers_list()` because the
-     * latter excludes backward aliases such as `US/Pacific` and
-     * `Asia/Calcutta`, which browsers do still report.
+     * An old name such as `US/Pacific` or `Asia/Calcutta`, which browsers do
+     * still report, is stored under its modern one: not every server knows the
+     * old ones, and dropping them left those accounts with no zone at all.
      *
      * @param  array<string, string>  $input
      */
@@ -59,8 +61,6 @@ class CreateNewUser implements CreatesNewUsers
             return null;
         }
 
-        return in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)
-            ? $timezone
-            : null;
+        return $this->timezones->modern($timezone);
     }
 }

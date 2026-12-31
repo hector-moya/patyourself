@@ -7,6 +7,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -60,20 +61,51 @@ class RegistrationTest extends TestCase
     }
 
     /**
-     * `timezone_identifiers_list()` drops backward aliases, and browsers do
-     * still report them. Rejecting one would be worse than useless.
+     * `timezone_identifiers_list()` drops the old names, and browsers do still
+     * report them: Chrome says `Asia/Calcutta` for all of India. Servers differ
+     * on which old names they know, so what is stored is the modern one.
      */
-    public function test_a_legacy_timezone_alias_is_still_captured(): void
+    #[DataProvider('oldTimezoneNames')]
+    public function test_an_old_timezone_name_is_captured_under_its_modern_name(string $reported, string $stored): void
     {
         $this->post(route('register.store'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-            'timezone' => 'US/Pacific',
+            'timezone' => $reported,
         ]);
 
-        $this->assertSame('US/Pacific', User::firstWhere('email', 'test@example.com')->timezone);
+        $this->assertSame($stored, User::firstWhere('email', 'test@example.com')->timezone);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function oldTimezoneNames(): array
+    {
+        return [
+            'US/Pacific' => ['US/Pacific', 'America/Los_Angeles'],
+            'Asia/Calcutta' => ['Asia/Calcutta', 'Asia/Kolkata'],
+            'Pacific/Truk' => ['Pacific/Truk', 'Pacific/Chuuk'],
+        ];
+    }
+
+    /**
+     * No region stands behind a fixed offset, so there is no modern name to
+     * swap it for. PHP knows it, and that is enough to schedule by.
+     */
+    public function test_a_fixed_offset_zone_is_captured_as_it_is(): void
+    {
+        $this->post(route('register.store'), [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'timezone' => 'Etc/GMT+5',
+        ]);
+
+        $this->assertSame('Etc/GMT+5', User::firstWhere('email', 'test@example.com')->timezone);
     }
 
     /**

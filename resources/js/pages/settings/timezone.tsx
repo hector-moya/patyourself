@@ -12,11 +12,18 @@ const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export default function Timezone({
     timezone,
     timezones,
+    modernNames,
 }: {
     timezone: string;
     timezones: string[];
+    /** Old zone names a browser may still report, each with the one the list offers. */
+    modernNames: Record<string, string>;
 }) {
     const [selected, setSelected] = useState(timezone);
+    const modern = (name: string) => modernNames[name] ?? name;
+    const detected = modern(browserTimezone);
+    const canOffer =
+        detected !== modern(selected) && timezones.includes(detected);
 
     return (
         <>
@@ -65,17 +72,15 @@ export default function Timezone({
                                 />
                             </div>
 
-                            {browserTimezone !== selected && (
+                            {canOffer && (
                                 <p className="text-sm text-muted-foreground">
                                     Your browser reports your timezone as{' '}
-                                    {browserTimezone}.{' '}
+                                    {detected}.{' '}
                                     <Button
                                         type="button"
                                         variant="link"
                                         size="sm"
-                                        onClick={() =>
-                                            setSelected(browserTimezone)
-                                        }
+                                        onClick={() => setSelected(detected)}
                                     >
                                         Use this
                                     </Button>

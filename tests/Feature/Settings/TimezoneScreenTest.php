@@ -36,6 +36,26 @@ class TimezoneScreenTest extends TestCase
                 ->has('timezones'));
     }
 
+    /**
+     * Browsers report old names the list does not offer — Chrome says
+     * `Asia/Calcutta` for all of India — so the screen needs to know which
+     * option each one means.
+     */
+    public function test_the_screen_knows_which_option_an_old_name_means(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('timezone.edit'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('modernNames', function ($names): bool {
+                    $names = collect($names);
+
+                    return $names->get('Asia/Calcutta') === 'Asia/Kolkata'
+                        && $names->get('US/Pacific') === 'America/Los_Angeles'
+                        && ! $names->has('Asia/Kolkata')
+                        && $names->every(fn (string $name): bool => in_array($name, timezone_identifiers_list(), true));
+                }));
+    }
+
     public function test_changing_the_timezone_re_anchors_future_occurrences(): void
     {
         $user = User::factory()->create(['timezone' => 'Australia/Brisbane']);
