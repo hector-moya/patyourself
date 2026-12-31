@@ -9,7 +9,9 @@ use App\Models\Intention;
 use App\Models\Occurrence;
 use App\Models\PerformedSet;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ProfileUpdateTest extends TestCase
@@ -204,6 +206,72 @@ class ProfileUpdateTest extends TestCase
             ->assertRedirect(route('profile.edit'));
 
         $this->assertNotNull($user->fresh());
+    }
+
+    /**
+     * A new address locks the main screens until it is verified, so the link
+     * that unlocks them has to go out with the change.
+     */
+    public function test_changing_the_email_sends_a_verification_link_to_the_new_address(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create(['email' => 'old@example.com']);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => $user->name, 'email' => 'new@example.com'])
+            ->assertRedirect(route('profile.edit'))
+            ->assertInertiaFlash('toast', [
+                'type' => 'success',
+                'message' => 'Profile updated. We sent a verification link to your new address.',
+            ]);
+
+        Notification::assertSentTo(
+            $user,
+            VerifyEmail::class,
+            fn (VerifyEmail $mail, array $channels, User $notifiable): bool => $notifiable->routeNotificationFor('mail') === 'new@example.com',
+        );
+    }
+
+    public function test_changing_only_the_name_sends_no_verification_link(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => 'New Name', 'email' => $user->email])
+            ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Profile updated.']);
+
+        Notification::assertNothingSent();
+    }
+
+    /** Each new address is sent an email, so they cannot be tried without limit. */
+    public function test_the_profile_cannot_be_saved_without_limit(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+        $save = fn (int $try) => $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => "try{$try}@example.com",
+            ], ['X-Inertia' => 'true']);
+
+        $this->freezeTime();
+
+        foreach (range(1, 6) as $try) {
+            $save($try)->assertSessionHasNoErrors();
+        }
+
+        $save(7)
+            ->assertStatus(303)
+            ->assertRedirect(route('profile.edit'))
+            ->assertInertiaFlash('toast.message', 'Too many tries. Wait 60 seconds, then try again.');
+
+        $this->assertSame('try6@example.com', $user->refresh()->email);
+        Notification::assertCount(6);
     }
 
     public function test_deleting_the_account_makes_the_browser_history_unreadable(): void

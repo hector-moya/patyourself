@@ -28,18 +28,31 @@ class ProfileController extends Controller
 
     /**
      * Update the user's profile information.
+     *
+     * A new address locks the main screens until it is verified, so the link
+     * that unlocks them goes out with the change.
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user()->fill($request->validated());
+        $emailChanged = $user->isDirty('email');
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        if ($emailChanged) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $emailChanged
+                ? __('Profile updated. We sent a verification link to your new address.')
+                : __('Profile updated.'),
+        ]);
 
         return to_route('profile.edit');
     }
