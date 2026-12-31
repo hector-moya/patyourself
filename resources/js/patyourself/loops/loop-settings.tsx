@@ -25,6 +25,8 @@ interface LoopSettingsProps {
     endableExperiment: StrategyData | undefined;
     /** Whether a strategy exists to supersede. */
     canStartNext: boolean;
+    /** Running actions the next experiment would keep. */
+    actionCount: number;
     currentCadence: string | null;
 }
 
@@ -46,6 +48,7 @@ export function LoopSettings({
     workflows,
     endableExperiment,
     canStartNext,
+    actionCount,
     currentCadence,
 }: LoopSettingsProps) {
     const showsRecording = workflows.length > 0;
@@ -74,6 +77,7 @@ export function LoopSettings({
                         </SectionHeading>
                         <StartExperimentForm
                             loopId={loopId}
+                            actionCount={actionCount}
                             currentCadence={currentCadence}
                         />
                     </section>

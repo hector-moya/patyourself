@@ -6,7 +6,11 @@ import { StartExperimentForm } from './start-experiment-form';
 describe('StartExperimentForm', () => {
     it('names the current cadence in the keep option so the choice is legible', () => {
         render(
-            <StartExperimentForm loopId={1} currentCadence="daily at 19:00" />,
+            <StartExperimentForm
+                loopId={1}
+                actionCount={1}
+                currentCadence="daily at 19:00"
+            />,
         );
 
         expect(
@@ -18,7 +22,11 @@ describe('StartExperimentForm', () => {
 
     it('hides the schedule fields until the cadence is being changed', async () => {
         render(
-            <StartExperimentForm loopId={1} currentCadence="daily at 19:00" />,
+            <StartExperimentForm
+                loopId={1}
+                actionCount={1}
+                currentCadence="daily at 19:00"
+            />,
         );
 
         expect(screen.queryByLabelText(/what to do/i)).not.toBeInTheDocument();
@@ -29,7 +37,13 @@ describe('StartExperimentForm', () => {
     });
 
     it('offers the four points of the chain and nothing else', () => {
-        render(<StartExperimentForm loopId={1} currentCadence={null} />);
+        render(
+            <StartExperimentForm
+                loopId={1}
+                actionCount={1}
+                currentCadence={null}
+            />,
+        );
 
         const options = Array.from(
             screen
@@ -41,7 +55,13 @@ describe('StartExperimentForm', () => {
     });
 
     it('does not present the review window as a countdown when left empty', () => {
-        render(<StartExperimentForm loopId={1} currentCadence={null} />);
+        render(
+            <StartExperimentForm
+                loopId={1}
+                actionCount={1}
+                currentCadence={null}
+            />,
+        );
 
         expect(
             screen.getByText(/leave this empty to run it open-ended/i),
@@ -53,7 +73,13 @@ describe('StartExperimentForm', () => {
      * keep option must still read cleanly, not with a dangling "()".
      */
     it('keeps the option legible with no active action to name', () => {
-        render(<StartExperimentForm loopId={1} currentCadence={null} />);
+        render(
+            <StartExperimentForm
+                loopId={1}
+                actionCount={1}
+                currentCadence={null}
+            />,
+        );
 
         expect(
             screen.getByLabelText(/^keep the current cadence$/i),
@@ -68,7 +94,11 @@ describe('StartExperimentForm', () => {
      */
     it('shows the anchor field, and not the time/recurrence fields, for an anchored cadence', async () => {
         render(
-            <StartExperimentForm loopId={1} currentCadence="daily at 19:00" />,
+            <StartExperimentForm
+                loopId={1}
+                actionCount={1}
+                currentCadence="daily at 19:00"
+            />,
         );
 
         await userEvent.click(screen.getByLabelText(/set a new cadence/i));
@@ -80,5 +110,50 @@ describe('StartExperimentForm', () => {
         expect(screen.getByLabelText(/after what/i)).toBeInTheDocument();
         expect(screen.queryByLabelText(/^time$/i)).not.toBeInTheDocument();
         expect(screen.queryByLabelText(/how often/i)).not.toBeInTheDocument();
+    });
+
+    /**
+     * With several actions "the current cadence" names only one of them, and
+     * says nothing about what happens to the rest.
+     */
+    it('says every action is kept when the loop has several', () => {
+        render(
+            <StartExperimentForm
+                loopId={1}
+                actionCount={3}
+                currentCadence="daily at 23:30"
+            />,
+        );
+
+        expect(
+            screen.getByLabelText(/keep the 3 current actions/i),
+        ).toBeChecked();
+        expect(screen.queryByText(/daily at 23:30/i)).not.toBeInTheDocument();
+    });
+
+    it('warns that a new cadence retires them all', () => {
+        render(
+            <StartExperimentForm
+                loopId={1}
+                actionCount={3}
+                currentCadence={null}
+            />,
+        );
+
+        expect(
+            screen.getByLabelText(/set a new cadence/i),
+        ).toHaveAccessibleDescription(/retires them .* one new action/i);
+    });
+
+    it('has nothing to warn about with a single action', () => {
+        render(
+            <StartExperimentForm
+                loopId={1}
+                actionCount={1}
+                currentCadence={null}
+            />,
+        );
+
+        expect(screen.queryByText(/retires them/i)).not.toBeInTheDocument();
     });
 });

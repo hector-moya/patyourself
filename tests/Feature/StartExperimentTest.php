@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Actions\StartExperiment;
 use App\Models\Action;
+use App\Models\ActionExercise;
 use App\Models\Intention;
 use App\Models\Strategy;
 use App\Services\Authoring\AuthoredAction;
 use App\Services\Authoring\AuthoredStrategy;
 use App\Services\Strategy\StrategyTransitionException;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\TestCase;
@@ -299,5 +301,125 @@ class StartExperimentTest extends TestCase
             $this->assertSame(1, $current->intention->strategies()->count());
             $this->assertSame(Strategy::STATUS_ACTIVE, $current->fresh()->status);
         }
+    }
+
+    /**
+     * "Keep the current cadence" means the plan keeps running. A loop with one
+     * action per meal must not come out of a new version with one meal.
+     */
+    public function test_keeping_the_cadence_carries_every_running_action_forward(): void
+    {
+        $this->travelTo('2026-08-24 12:00:00');
+
+        $current = $this->activeStrategy();
+        $breakfast = $this->liveAction($current, ['title' => 'Plate breakfast', 'recurrence' => 'daily', 'series_started_at' => '2026-08-01 08:00:00']);
+        $lunch = $this->liveAction($current, ['title' => 'Plate lunch', 'recurrence' => 'weekdays', 'series_started_at' => '2026-08-03 13:00:00']);
+        $snack = Action::factory()->for($current->intention)->anchored()->create(['strategy_id' => $current->id, 'title' => 'Put the bowl away']);
+
+        $next = $this->startNext($current);
+
+        $carried = $next->actions()->orderBy('id')->get();
+
+        $this->assertSame(['Plate breakfast', 'Plate lunch', 'Put the bowl away'], $carried->pluck('title')->all());
+        $this->assertSame(['daily', 'weekdays', null], $carried->pluck('recurrence')->all());
+        $this->assertSame(
+            ['2026-08-25 08:00', '2026-08-24 13:00', null],
+            $carried->map(fn (Action $action): ?string => $action->series_started_at?->format('Y-m-d H:i'))->all(),
+        );
+        $this->assertSame('after brushing my teeth', $carried[2]->metadata['anchor']);
+        $this->assertSame(
+            [$breakfast->id, $lunch->id, $snack->id],
+            $carried->map(fn (Action $action): int => $action->metadata['inherited_from_action_id'])->all(),
+        );
+
+        // The originals stay with the version they ran under, retired.
+        $this->assertSame(3, $current->actions()->where('status', Action::STATUS_ARCHIVED)->count());
+    }
+
+    public function test_a_single_action_keeps_its_routine_when_it_is_retitled(): void
+    {
+        $current = $this->activeStrategy();
+        $action = $this->liveAction($current, ['title' => 'Bench day', 'recurrence' => 'daily']);
+        $routine = ActionExercise::factory()->count(2)->create(['action_id' => $action->id]);
+
+        $carried = $this->startNext($current)->actions()->sole();
+
+        $this->assertSame('Lay it out the night before.', $carried->title);
+        $this->assertSame($this->routineOf($routine), $this->routineOf($carried->actionExercises));
+    }
+
+    public function test_each_carried_action_keeps_its_own_routine(): void
+    {
+        $current = $this->activeStrategy();
+        $push = $this->liveAction($current, ['title' => 'Push day', 'recurrence' => 'daily']);
+        $pull = $this->liveAction($current, ['title' => 'Pull day', 'recurrence' => 'daily']);
+        $pushRoutine = ActionExercise::factory()->count(2)->create(['action_id' => $push->id]);
+        $pullRoutine = ActionExercise::factory()->count(1)->create(['action_id' => $pull->id]);
+
+        $carried = $this->startNext($current)->actions()->orderBy('id')->get();
+
+        $this->assertSame($this->routineOf($pushRoutine), $this->routineOf($carried[0]->actionExercises));
+        $this->assertSame($this->routineOf($pullRoutine), $this->routineOf($carried[1]->actionExercises));
+    }
+
+    /** Its one occasion has been and gone, so there is no cadence to keep. */
+    public function test_a_finished_one_off_is_not_brought_back(): void
+    {
+        $this->travelTo('2026-08-24 12:00:00');
+
+        $current = $this->activeStrategy();
+        $this->liveAction($current, ['title' => 'Plate breakfast', 'recurrence' => 'daily', 'series_started_at' => '2026-08-01 08:00:00']);
+        $this->liveAction($current, ['title' => 'Plate lunch', 'recurrence' => 'daily', 'series_started_at' => '2026-08-01 13:00:00']);
+        $this->liveAction($current, ['title' => 'Buy the bowls', 'recurrence' => null, 'series_started_at' => '2026-08-10 09:00:00']);
+
+        $this->assertSame(
+            ['Plate breakfast', 'Plate lunch'],
+            $this->startNext($current)->actions()->orderBy('id')->pluck('title')->all(),
+        );
+    }
+
+    /** The other half of the choice: a new cadence is the whole plan. */
+    public function test_a_new_cadence_replaces_every_action(): void
+    {
+        $current = $this->activeStrategy();
+        $this->liveAction($current, ['title' => 'Plate breakfast', 'recurrence' => 'daily']);
+        $this->liveAction($current, ['title' => 'Plate lunch', 'recurrence' => 'daily']);
+
+        $next = $this->startNext($current, new AuthoredAction('Plate dinner', null, 'clock', '18:30', 'daily', null));
+
+        $this->assertSame(['Plate dinner'], $next->actions()->pluck('title')->all());
+        $this->assertSame(1, $current->intention->actions()->where('status', Action::STATUS_ACTIVE)->count());
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function liveAction(Strategy $current, array $attributes): Action
+    {
+        return Action::factory()->for($current->intention)->create([
+            'strategy_id' => $current->id,
+            'status' => Action::STATUS_ACTIVE,
+            ...$attributes,
+        ]);
+    }
+
+    private function startNext(Strategy $current, ?AuthoredAction $revisedAction = null): Strategy
+    {
+        return app(StartExperiment::class)->handle(
+            $current,
+            new AuthoredStrategy(Strategy::POINT_CUE, 'Lay it out the night before.', null),
+            Strategy::REASON_RESTRATEGIZED_ON_FAILURE,
+            revisedAction: $revisedAction,
+        );
+    }
+
+    /**
+     * @param  Collection<int, ActionExercise>  $routine
+     * @return array<int, array<string, int>>
+     */
+    private function routineOf(Collection $routine): array
+    {
+        return $routine
+            ->map(fn (ActionExercise $row): array => $row->only(['exercise_id', 'position', 'target_sets', 'target_reps']))
+            ->values()
+            ->all();
     }
 }

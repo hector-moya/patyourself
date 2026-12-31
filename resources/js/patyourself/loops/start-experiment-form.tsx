@@ -6,6 +6,8 @@ import experiments from '@/routes/loops/experiments';
 
 type Props = {
     loopId: number;
+    /** How many running actions "keep" would carry into the new version. */
+    actionCount: number;
     currentCadence: string | null;
 };
 
@@ -16,11 +18,18 @@ const FIELD_CLASS =
 
 /**
  * StartExperiment's `$revisedAction` is the least guessable part of its API:
- * passing null does not mean "no action", it means "inherit the prior cadence,
- * retitled from the new approach". So the form asks instead of defaulting, and
- * names the current cadence in the option so the choice is legible.
+ * passing null does not mean "no action", it means "keep the running ones". So
+ * the form asks instead of defaulting, and says what each answer does: a single
+ * action is named by its cadence, and with several the form counts them,
+ * because one cadence would describe only one of them and setting a new one
+ * retires the rest.
  */
-export function StartExperimentForm({ loopId, currentCadence }: Props) {
+export function StartExperimentForm({
+    loopId,
+    actionCount,
+    currentCadence,
+}: Props) {
+    const hasSeveral = actionCount > 1;
     const [cadence, setCadence] = useState<'keep' | 'change'>('keep');
     const [kind, setKind] = useState<'clock' | 'anchored'>('clock');
 
@@ -127,8 +136,9 @@ export function StartExperimentForm({ loopId, currentCadence }: Props) {
                                 onChange={() => setCadence('keep')}
                             />
                             <span>
-                                Keep the current cadence
-                                {currentCadence ? ` (${currentCadence})` : ''}
+                                {hasSeveral
+                                    ? `Keep the ${actionCount} current actions`
+                                    : `Keep the current cadence${currentCadence ? ` (${currentCadence})` : ''}`}
                             </span>
                         </label>
 
@@ -139,9 +149,21 @@ export function StartExperimentForm({ loopId, currentCadence }: Props) {
                                 value="change"
                                 checked={cadence === 'change'}
                                 onChange={() => setCadence('change')}
+                                aria-describedby={
+                                    hasSeveral ? 'change_effect' : undefined
+                                }
                             />
                             <span>Set a new cadence</span>
                         </label>
+                        {hasSeveral && (
+                            <p
+                                id="change_effect"
+                                className="text-sm opacity-70"
+                            >
+                                A new cadence retires them and starts one new
+                                action.
+                            </p>
+                        )}
                     </fieldset>
 
                     {cadence === 'change' && (

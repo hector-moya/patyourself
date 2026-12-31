@@ -249,6 +249,9 @@ export default function LoopShow({
                             : undefined
                     }
                     canStartNext={Boolean(intention.strategy)}
+                    actionCount={
+                        actions.filter((action) => !hasFinished(action)).length
+                    }
                     currentCadence={currentCadenceLabel(
                         intention.active_action ?? null,
                     )}
@@ -287,5 +290,17 @@ function Badge({ children }: { children: string }) {
         <span className="rounded-full border border-border px-2.5 py-0.5 text-sm text-muted-foreground capitalize">
             {children}
         </span>
+    );
+}
+
+/**
+ * A one-off whose moment has passed. The same test as StartExperiment's, which
+ * leaves it behind when a new version starts.
+ */
+function hasFinished(action: ActionRecordData): boolean {
+    return (
+        action.recurrence === null &&
+        action.starts_at !== null &&
+        new Date(action.starts_at) <= new Date()
     );
 }

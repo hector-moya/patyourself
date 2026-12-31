@@ -222,7 +222,8 @@ class ExerciseHistoryTest extends TestCase
 
     /**
      * `StartExperiment` archives the prior action and creates a fresh one for
-     * the new strategy version — it never carries the old routine forward.
+     * the new strategy version. It copies the routine as it stands, which here
+     * no longer holds the exercise.
      * The historical occasion's own action is untouched by the revision, so
      * this proves the read is scoped to the user rather than to whichever
      * action or strategy version currently happens to be active.

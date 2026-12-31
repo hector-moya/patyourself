@@ -653,6 +653,34 @@ describe('LoopShow', () => {
         ).toBeInTheDocument();
     });
 
+    /**
+     * Counts what a new version would carry, so a one-off whose moment has
+     * passed is left out — StartExperiment does not bring it back either.
+     */
+    it('counts the running actions a new version would keep', () => {
+        render(
+            <LoopShow
+                intention={intention({ strategy: activeStrategy() })}
+                strategies={[]}
+                {...record}
+                actions={[
+                    actionRecord({ id: 1, recurrence: 'daily' }),
+                    actionRecord({ id: 2, recurrence: 'weekly' }),
+                    actionRecord({
+                        id: 3,
+                        recurrence: null,
+                        schedule_kind: 'clock',
+                        starts_at: '2020-01-01T09:00:00+00:00',
+                    }),
+                ]}
+            />,
+        );
+
+        expect(
+            screen.getByLabelText(/keep the 2 current actions/i),
+        ).toBeInTheDocument();
+    });
+
     /** Same wiring, exercised through the clock kind. */
     it('names a clock cadence in the keep option', async () => {
         const nextOccurrenceAt = '2026-08-18T19:00:00+00:00';

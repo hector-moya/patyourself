@@ -27,6 +27,11 @@ why this intervention point stopped being the right one.
 
 Pass review_after_days only when a planned length is genuinely useful. Leaving
 it out makes the experiment open-ended, which is a perfectly good state.
+
+The loop's running actions carry into the new version with their schedule and
+routine, so do not add them again. A loop with a single action has it retitled
+from the new approach; with several, each keeps its own title. Use
+update-action, add-action or remove-action afterwards if the plan itself changed.
 TEXT)]
 class StartExperimentTool extends Tool
 {

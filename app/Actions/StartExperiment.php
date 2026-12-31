@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\Action;
+use App\Models\ActionExercise;
 use App\Models\Intention;
 use App\Models\Strategy;
 use App\Services\Authoring\AuthoredAction;
@@ -33,12 +34,12 @@ final class StartExperiment
      * @param  string  $changeReason  One of Strategy::CHANGE_REASONS.
      * @param  string|null  $supersededReason  Why the outgoing version is being replaced.
      * @param  int|null  $reviewAfterDays  Planned run length; null leaves the experiment open-ended.
-     * @param  AuthoredAction|null  $revisedAction  The new action's cadence. Pass it to
-     *                                              re-propose the action's cadence (title/schedule) for the new strategy; omit it
-     *                                              (leave null) to inherit the prior action's schedule verbatim, only retitling
-     *                                              from the new approach. This pass-vs-omit choice is the least guessable part
-     *                                              of this API: passing null is not "no action" — an action is always created —
-     *                                              it means "keep the old cadence."
+     * @param  AuthoredAction|null  $revisedAction  Pass it to replace every live action with this
+     *                                              one; omit it (leave null) to keep the running actions, each with its schedule
+     *                                              and routine. A loop running a single action has it retitled from the new
+     *                                              approach; with several, each keeps its own title. This pass-vs-omit choice is
+     *                                              the least guessable part of this API: passing null is not "no action", it
+     *                                              means "keep the old cadence."
      *
      * @throws StrategyTransitionException
      * @throws InvalidArgumentException
@@ -116,46 +117,110 @@ final class StartExperiment
         return $newStrategy;
     }
 
+    /**
+     * Gives the new version its actions: the one it re-proposes, or the running
+     * ones it keeps. Either way the outgoing version's own rows are archived,
+     * never moved, so its outcomes stay attributed to it.
+     */
     private function authorActionFor(Intention $intention, Strategy $strategy, AuthoredStrategy $next, ?AuthoredAction $revisedAction): void
     {
-        $prior = $intention->activeAction;
+        $live = $intention->actions()
+            ->where('status', '!=', Action::STATUS_ARCHIVED)
+            ->with('actionExercises')
+            ->orderBy('id')
+            ->get();
 
         $intention->actions()
-            ->where('status', '!=', Action::STATUS_ARCHIVED)
+            ->whereKey($live->modelKeys())
             ->update(['status' => Action::STATUS_ARCHIVED]);
 
-        $action = $revisedAction;
         $timezone = $intention->user?->timezone ?? (string) config('app.timezone');
 
-        if ($action !== null) {
-            $recurrence = Recurrence::tryFromToken($action->recurrence);
-            $scheduledFor = (new Schedule)->firstOccurrence(CarbonImmutable::now(), $action->time, $recurrence, $timezone);
-            $title = $action->title;
-            $metadata = array_filter(['schedule_kind' => $action->kind, 'anchor' => $action->anchor], static fn ($v): bool => $v !== null);
-        } else {
-            // Inherit the prior cadence; retitle from the new tactic.
-            $recurrence = Recurrence::tryFromToken($prior?->recurrence);
-            $scheduledFor = $this->inheritedAnchor($prior?->series_started_at?->toImmutable(), $recurrence, $timezone);
-            $title = Str::limit($next->approach, 250, '');
-            $metadata = array_filter([
-                'schedule_kind' => $prior?->metadata['schedule_kind'] ?? null,
-                'anchor' => $prior?->metadata['anchor'] ?? null,
-                'inherited_from_action_id' => $prior?->id,
-            ], static fn ($v): bool => $v !== null);
+        if ($revisedAction !== null) {
+            $this->propose($intention, $strategy, $next, $revisedAction, $timezone);
+
+            return;
         }
+
+        $running = $live->reject(fn (Action $action): bool => $this->hasFinished($action));
+
+        // Several actions are parts of one plan — a meal each, a training day
+        // each — so there is no single one for the new approach to rename, and
+        // keeping the cadence means keeping all of them as they are.
+        if ($running->count() > 1) {
+            $running->each(fn (Action $prior) => $this->inherit(
+                $intention,
+                $strategy,
+                $prior,
+                $prior->title,
+                $prior->description,
+                $timezone,
+            ));
+
+            return;
+        }
+
+        $this->inherit(
+            $intention,
+            $strategy,
+            $running->first() ?? $live->last(),
+            Str::limit($next->approach, 250, ''),
+            $next->rationale,
+            $timezone,
+        );
+    }
+
+    /** A one-off whose moment has passed: no cadence left to keep. */
+    private function hasFinished(Action $action): bool
+    {
+        return $action->recurrence === null
+            && $action->series_started_at !== null
+            && $action->series_started_at->isPast();
+    }
+
+    private function propose(Intention $intention, Strategy $strategy, AuthoredStrategy $next, AuthoredAction $action, string $timezone): void
+    {
+        $recurrence = Recurrence::tryFromToken($action->recurrence);
 
         $strategy->actions()->create([
             'intention_id' => $intention->id,
-            'title' => $title,
+            'title' => $action->title,
             'description' => $next->rationale,
+            'series_started_at' => (new Schedule)->firstOccurrence(CarbonImmutable::now(), $action->time, $recurrence, $timezone),
+            'recurrence' => $recurrence?->value,
+            'status' => Action::STATUS_ACTIVE,
+            'metadata' => array_filter(['schedule_kind' => $action->kind, 'anchor' => $action->anchor], static fn ($v): bool => $v !== null),
+        ]);
+    }
+
+    /**
+     * Copies an action onto the new version: its schedule, and its routine when
+     * the loop's workflow gave it one.
+     */
+    private function inherit(Intention $intention, Strategy $strategy, ?Action $prior, string $title, ?string $description, string $timezone): void
+    {
+        $recurrence = Recurrence::tryFromToken($prior?->recurrence);
+
+        $action = $strategy->actions()->create([
+            'intention_id' => $intention->id,
+            'title' => $title,
+            'description' => $description,
             // Where this cadence begins. Materialisation walks forward from
             // here, so an inherited anchor is rolled to its next real slot
             // rather than copied verbatim — see inheritedAnchor().
-            'series_started_at' => $scheduledFor,
+            'series_started_at' => $this->inheritedAnchor($prior?->series_started_at?->toImmutable(), $recurrence, $timezone),
             'recurrence' => $recurrence?->value,
             'status' => Action::STATUS_ACTIVE,
-            'metadata' => $metadata,
+            'metadata' => array_filter([
+                'schedule_kind' => $prior?->metadata['schedule_kind'] ?? null,
+                'anchor' => $prior?->metadata['anchor'] ?? null,
+                'inherited_from_action_id' => $prior?->id,
+            ], static fn ($v): bool => $v !== null),
         ]);
+
+        $prior?->actionExercises->each(fn (ActionExercise $row) => $action->actionExercises()->create(
+            $row->only(['exercise_id', 'position', 'target_sets', 'target_reps']),
+        ));
     }
 
     /**
