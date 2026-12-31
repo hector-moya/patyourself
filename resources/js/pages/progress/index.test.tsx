@@ -290,6 +290,34 @@ describe('ProgressIndex', () => {
             expect(screen.queryByText(/are ahead/i)).toBeNull();
         });
 
+        /**
+         * The figures are the running versions' own, so a loop's earlier
+         * versions are not in them. "Every occasion you have decided" claimed
+         * they were.
+         */
+        it('says the figures cover what is running now', () => {
+            const { container } = renderProgress([card()]);
+            const lede = container.querySelector('.p-lede');
+
+            expect(lede).toHaveTextContent(
+                /^In what you are running now, 14 of 17 held\./,
+            );
+            expect(lede).not.toHaveTextContent(/every occasion/i);
+        });
+
+        /** Also true the day a second version starts, with v1 full of outcomes. */
+        it('does not deny an earlier record when nothing is decided yet', () => {
+            renderProgress([card({ completion_rate: null, recent: [] })], {
+                held: 0,
+                decided: 0,
+                versions_ahead: 0,
+            });
+
+            expect(
+                screen.getByText(/decided yet in what you are running now/i),
+            ).toBeInTheDocument();
+        });
+
         it('says the record has not started when nothing is decided', () => {
             renderProgress([card({ completion_rate: null, recent: [] })], {
                 held: 0,

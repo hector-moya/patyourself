@@ -93,6 +93,9 @@ function CardGrid({ loops }: { loops: LoopProgressCard[] }) {
 /**
  * The one top-level answer, and what it was worked out from.
  *
+ * Drawn from the cards below it, which are about running versions, so it says
+ * so: an earlier version's outcomes are on that loop's record, not in here.
+ *
  * The provenance line under it is not decoration: it is the denominator the
  * headline is drawn from, and the skipped count that is deliberately not in
  * it. Stating both is what stops "held" from being a number nobody can check.
@@ -104,10 +107,10 @@ function Lede({ summary }: { summary: ProgressSummary }) {
         <>
             <p className="p-lede">
                 {decided === 0 ? (
-                    'Nothing has been decided yet — the record starts on the first occasion you log.'
+                    'Nothing has been decided yet in what you are running now. The count starts with the next occasion you log.'
                 ) : (
                     <>
-                        Of every occasion you have decided,{' '}
+                        In what you are running now,{' '}
                         <b>
                             {held} of {decided} held
                         </b>
