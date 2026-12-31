@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
+import { useHydrated } from '@/hooks/use-hydrated';
 import { useSpriteClock } from '@/hooks/use-sprite-clock';
 import CoachLayout from '@/layouts/coach-layout';
 import { cn } from '@/lib/utils';
@@ -74,7 +75,25 @@ interface CompanionPageProps {
 }
 
 /**
- * Blob's screen: the room, the things you can do to Blob, and a plain list of
+ * Blob's screen, once there is a clock to draw it by.
+ *
+ * Everything on it hangs off the reader's own hour, which a server does not
+ * have. Drawn there anyway it is a room in the wrong light that the browser
+ * then throws away, so until the browser has taken over there is only the page
+ * around it.
+ */
+export default function CompanionPage(props: CompanionPageProps) {
+    return useHydrated() ? (
+        <CompanionScreen {...props} />
+    ) : (
+        <CoachLayout title="Blob" bottomNav={<BottomNav />} wide>
+            {null}
+        </CoachLayout>
+    );
+}
+
+/**
+ * The room, the things you can do to Blob, and a plain list of
  * what it has and when each part arrived.
  *
  * The list is history. There are no locked slots, no count of what is left and
@@ -94,7 +113,7 @@ interface CompanionPageProps {
  * same hour: the room's light, what Blob is doing at rest, and the line naming
  * the part of day are one reading of one clock, never three.
  */
-export default function CompanionPage({
+function CompanionScreen({
     companion,
     remark = null,
     bag,

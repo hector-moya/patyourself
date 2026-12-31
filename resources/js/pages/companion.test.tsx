@@ -1,5 +1,6 @@
 import type * as InertiaReact from '@inertiajs/react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const page = { url: '/companion', props: { unread_notifications_count: 0 } };
@@ -389,6 +390,48 @@ describe('Companion screen', () => {
                     ?.getAttribute('data-animation'),
             ).toBe('sleep');
         });
+    });
+
+    /**
+     * The page is rendered twice, by the server and then by the browser, and
+     * the two never read the same clock. Noon on one and ten at night on the
+     * other is the worst case; a minute turning over between them is the
+     * everyday one.
+     *
+     * Opening indoors is asserted because it is decided once, on the first
+     * render: read the server's clock there and the page is wrong all night.
+     */
+    it('takes over from the server without a mismatch, on the browser’s clock', () => {
+        const screenAtNight = (
+            <CompanionPage
+                bag={bag({
+                    woodpile: {
+                        amount: 6,
+                        takes: ['deadfall', 'timber', 'planks'],
+                    },
+                    shelter: { built: 'cabin', label: 'cabin', offer: null },
+                })}
+                companion={companion()}
+            />
+        );
+        const mismatch = vi.fn();
+        const container = document.createElement('div');
+        document.body.append(container);
+        vi.useFakeTimers({ toFake: ['Date'] });
+
+        vi.setSystemTime(new Date('2026-09-23T12:00:00'));
+        container.innerHTML = renderToString(screenAtNight);
+
+        vi.setSystemTime(new Date('2026-09-23T22:00:00'));
+        render(screenAtNight, {
+            container,
+            hydrate: true,
+            onRecoverableError: mismatch,
+        });
+
+        expect(mismatch).not.toHaveBeenCalled();
+        expect(screen.getByText('night · 22:00')).toBeInTheDocument();
+        expect(screen.getByText('the cabin')).toBeInTheDocument();
     });
 
     /**
