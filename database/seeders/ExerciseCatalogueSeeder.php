@@ -26,8 +26,14 @@ use Illuminate\Support\Facades\File;
  * Unlicense (public-domain equivalent). It is read from disk here, never
  * fetched at runtime.
  *
- * The source's `images` key is deliberately ignored: v1 ships no exercise
- * images, and every imported row gets an explicit null `image_path`.
+ * The source's `images` key is deliberately ignored: its photographs were
+ * never the project's to license. The pictures are a second, separate set,
+ * Exercise Animations (https://github.com/RobinJue/free-exercise-animations),
+ * © 2026 Robin Jüngerich, CC BY 4.0, converted here from GIF to video. They are
+ * matched by hand in `database/data/exercise-animations.json`, by external id,
+ * and only where the movement, the equipment and the position are the same as
+ * in the written steps: a shared name was not enough. Everything else gets an
+ * explicit null `image_path`.
  *
  * Idempotent on `external_id` (the source's own slug, e.g. `3_4_Sit-Up`), so
  * re-running this seeder on a later deploy updates the catalogue in place
@@ -51,9 +57,10 @@ class ExerciseCatalogueSeeder extends Seeder
     {
         /** @var list<array<string, mixed>> $records */
         $records = File::json($this->catalogueFile(), JSON_THROW_ON_ERROR);
+        $animations = self::animationPaths();
 
-        collect($records)->chunk(100)->each(function (Collection $chunk): void {
-            $chunk->each(function (array $record): void {
+        collect($records)->chunk(100)->each(function (Collection $chunk) use ($animations): void {
+            $chunk->each(function (array $record) use ($animations): void {
                 Exercise::query()->updateOrCreate(
                     ['external_id' => $record['id']],
                     [
@@ -67,11 +74,23 @@ class ExerciseCatalogueSeeder extends Seeder
                         'primary_muscles' => $record['primaryMuscles'] ?? [],
                         'secondary_muscles' => $record['secondaryMuscles'] ?? [],
                         'instructions' => $record['instructions'] ?? [],
-                        'image_path' => null,
+                        'image_path' => $animations[$record['id']] ?? null,
                     ]
                 );
             });
         });
+    }
+
+    /**
+     * Where each animated exercise's file is served from, by external id.
+     *
+     * @return array<string, string>
+     */
+    public static function animationPaths(): array
+    {
+        return collect(File::json(database_path('data/exercise-animations.json'), JSON_THROW_ON_ERROR))
+            ->map(fn (string $animation): string => "/exercise-animations/{$animation}.mp4")
+            ->all();
     }
 
     /**

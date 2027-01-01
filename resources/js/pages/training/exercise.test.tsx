@@ -132,9 +132,9 @@ describe('ExerciseScreen', () => {
     });
 
     /**
-     * v1 ships no exercise images at all — `image_path` is always null, so
-     * this is the normal case, not an edge case. The screen must render
-     * cleanly with nothing where a picture might one day go.
+     * Most of the catalogue has no animation, so a null `image_path` is the
+     * normal case, not an edge case. The screen must render cleanly with
+     * nothing where a picture would go, and credit nobody for it.
      *
      * Killing mutation: render `<img src={exercise.image_path} />`
      * unconditionally instead of guarding on it being non-null. React would
@@ -148,6 +148,10 @@ describe('ExerciseScreen', () => {
         ).not.toThrow();
 
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
+        expect(
+            screen.queryByTestId('exercise-animation'),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByText(/Robin Jüngerich/)).not.toBeInTheDocument();
     });
 
     /**
@@ -313,12 +317,22 @@ describe('ExerciseScreen', () => {
         ).not.toHaveAttribute('open');
     });
 
-    it('shows the picture of the exercise when there is one', () => {
-        renderExercise({ exercise: exercise({ image_path: '/bench.webp' }) });
+    it('shows the animation of the exercise when there is one, and says whose it is', () => {
+        renderExercise({ exercise: exercise({ image_path: '/bench.mp4' }) });
 
+        expect(screen.getByTestId('exercise-animation')).toHaveAttribute(
+            'src',
+            '/bench.mp4',
+        );
         expect(
-            screen.getByRole('img', { name: 'Bench press' }),
-        ).toHaveAttribute('src', '/bench.webp');
+            screen.getByText(/© 2026 Robin Jüngerich/),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: 'CC BY 4.0' }),
+        ).toHaveAttribute(
+            'href',
+            'https://creativecommons.org/licenses/by/4.0/',
+        );
     });
 
     /**
