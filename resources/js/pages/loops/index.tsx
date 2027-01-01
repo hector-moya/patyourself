@@ -22,7 +22,8 @@ interface LoopsIndexProps {
     records?: Record<number, RecordCount>;
 }
 
-const STATUSES = ['active', 'paused', 'completed', 'archived'] as const;
+/** What a loop can be set to in the app or by Claude. */
+const STATUSES = ['active', 'paused', 'archived'] as const;
 
 /** The chain, in order, and the token each stage paints with. */
 const STAGES = ['cue', 'craving', 'response', 'reward'] as const;

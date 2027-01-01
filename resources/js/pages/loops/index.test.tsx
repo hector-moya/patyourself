@@ -205,6 +205,22 @@ describe('LoopsIndex', () => {
          * passes on that happily, because the broken class still *contains*
          * "is-active".
          */
+        /** Nothing in the app or in Claude sets a loop to "completed". */
+        it('offers only the statuses a loop can be given', () => {
+            render(
+                <LoopsIndex intentions={[intention()]} filters={noFilters} />,
+            );
+
+            const chips = [...document.querySelectorAll('.l-filters a')];
+
+            expect(chips.map((chip) => chip.textContent)).toEqual([
+                'All',
+                'active',
+                'paused',
+                'archived',
+            ]);
+        });
+
         it('marks the current status chip as active and leaves the others inactive', () => {
             render(
                 <LoopsIndex
