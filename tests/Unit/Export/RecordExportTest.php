@@ -95,6 +95,28 @@ class RecordExportTest extends TestCase
         );
     }
 
+    /**
+     * A new experiment gets its own copy of the action, often under the same
+     * title, so without the version nobody can tell whose results are whose.
+     */
+    public function test_each_action_says_which_experiment_it_belonged_to(): void
+    {
+        $user = User::factory()->create();
+        $loop = Intention::factory()->for($user)->create();
+        foreach ([1 => Action::STATUS_ARCHIVED, 2 => Action::STATUS_ACTIVE] as $version => $status) {
+            $strategy = Strategy::factory()->for($loop, 'intention')->create(['version' => $version]);
+            Action::factory()->for($loop, 'intention')->for($strategy)->create([
+                'title' => 'ten press-ups',
+                'status' => $status,
+            ]);
+        }
+
+        $record = app(RecordExport::class)->forUser($user);
+
+        $this->assertSame([1, 2], array_column($record['loops'][0]['actions'], 'strategy_version'));
+        $this->assertSame(['archived', 'active'], array_column($record['loops'][0]['actions'], 'status'));
+    }
+
     public function test_it_carries_notes_and_reflections(): void
     {
         $user = User::factory()->create();

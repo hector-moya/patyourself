@@ -164,6 +164,10 @@ final readonly class MarkdownRecordFormatter
             $lines[] = '';
         }
 
+        // A new experiment carries the running actions over as copies, so two
+        // actions can share a title and differ only in whose results they hold.
+        $lines[] = "- **Experiment:** version {$action['strategy_version']}";
+
         // An action is either clock-scheduled or cue-anchored — never both.
         // `recurrence` is always null for an anchored action, so falling
         // back to "one-off" there would be a false statement about the

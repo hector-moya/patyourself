@@ -35,6 +35,9 @@ final readonly class RecordExport
         $loops = $user->intentions()
             ->with([
                 'strategies' => fn ($query) => $query->orderBy('version'),
+                // Oldest first, like the versions they belong to.
+                'actions' => fn ($query) => $query->orderBy('id'),
+                'actions.strategy',
                 'actions.occurrences.log',
                 // The order they were recorded in, which the set numbers alone
                 // lose: each exercise counts its own from 1.
@@ -129,6 +132,9 @@ final readonly class RecordExport
         return [
             'title' => $action->title,
             'description' => $action->description,
+            // Every result below belongs to this version. A new experiment gets
+            // its own copy of the action, often under the same title.
+            'strategy_version' => $action->strategy->version,
             'recurrence' => $action->recurrence,
             // A cue-anchored action has no `recurrence` at all — its
             // schedule lives entirely in `metadata`. Without these two, the

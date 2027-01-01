@@ -48,7 +48,7 @@ class MarkdownRecordFormatterTest extends TestCase
                     ],
                 ],
                 'actions' => [[
-                    'title' => 'press-ups', 'description' => null,
+                    'title' => 'press-ups', 'description' => null, 'strategy_version' => 2,
                     'recurrence' => 'daily', 'schedule_kind' => 'clock', 'anchor' => null,
                     'status' => 'active',
                     'series_started_at' => '2026-08-15T07:00:00+00:00',
@@ -203,6 +203,13 @@ class MarkdownRecordFormatterTest extends TestCase
 
         $this->assertStringContainsString('**When:** after I close the laptop', $markdown);
         $this->assertStringNotContainsString('one-off', $markdown);
+    }
+
+    public function test_it_says_which_experiment_an_action_belonged_to(): void
+    {
+        $markdown = (new MarkdownRecordFormatter)->render($this->record());
+
+        $this->assertStringContainsString("## Action: press-ups\n\n- **Experiment:** version 2\n", $markdown);
     }
 
     public function test_a_clock_scheduled_action_still_reports_its_recurrence(): void
