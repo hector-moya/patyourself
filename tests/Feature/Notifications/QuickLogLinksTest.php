@@ -51,6 +51,17 @@ class QuickLogLinksTest extends TestCase
         ]);
     }
 
+    /** Open the link as a person would, then press the button on the page. */
+    private function confirm(string $url): void
+    {
+        $page = $this->get($url)->assertOk();
+
+        preg_match('#<form[^>]* action="([^"]+)"#', (string) $page->getContent(), $form);
+        $this->assertNotEmpty($form, 'The page a mail link opens should carry a form to confirm it.');
+
+        $this->post(html_entity_decode($form[1]))->assertOk();
+    }
+
     public function test_the_cue_mail_carries_a_working_done_link(): void
     {
         $occurrence = $this->occurrence();
@@ -65,7 +76,7 @@ class QuickLogLinksTest extends TestCase
         preg_match('#href="(https?://[^"]+/o/\d+/completed[^"]*)"#', $rendered, $matches);
         $this->assertNotEmpty($matches, 'The cue mail should carry a one-click Done link inside a real href.');
 
-        $this->get(html_entity_decode($matches[1]))->assertOk();
+        $this->confirm(html_entity_decode($matches[1]));
         $this->assertDatabaseHas('action_logs', ['occurrence_id' => $occurrence->id, 'outcome' => 'completed']);
     }
 
@@ -81,7 +92,7 @@ class QuickLogLinksTest extends TestCase
         preg_match('#href="(https?://[^"]+/o/\d+/skipped[^"]*)"#', $rendered, $matches);
         $this->assertNotEmpty($matches, 'The cue mail should carry a one-click Didn\'t-happen link inside a real href.');
 
-        $this->get(html_entity_decode($matches[1]))->assertOk();
+        $this->confirm(html_entity_decode($matches[1]));
         $this->assertDatabaseHas('action_logs', ['occurrence_id' => $occurrence->id, 'outcome' => 'skipped']);
     }
 
@@ -139,10 +150,10 @@ class QuickLogLinksTest extends TestCase
         preg_match_all('#href="(https?://[^"]+/o/\d+/completed[^"]*)"#', $rendered, $matches);
         $this->assertCount(2, $matches[1], 'Each digest row should carry its own Done link inside a real href.');
 
-        $this->get(html_entity_decode($matches[1][0]))->assertOk();
+        $this->confirm(html_entity_decode($matches[1][0]));
         $this->assertDatabaseHas('action_logs', ['occurrence_id' => $occurrenceOne->id, 'outcome' => 'completed']);
 
-        $this->get(html_entity_decode($matches[1][1]))->assertOk();
+        $this->confirm(html_entity_decode($matches[1][1]));
         $this->assertDatabaseHas('action_logs', ['occurrence_id' => $occurrenceTwo->id, 'outcome' => 'completed']);
     }
 
@@ -214,7 +225,7 @@ class QuickLogLinksTest extends TestCase
         preg_match('#href="(https?://[^"]+/o/\d+/completed[^"]*)"#', $rendered, $matches);
         $this->assertNotEmpty($matches, 'A cue-anchored row with a materialised occasion should carry a one-click Done link.');
 
-        $this->get(html_entity_decode($matches[1]))->assertOk();
+        $this->confirm(html_entity_decode($matches[1]));
         $this->assertDatabaseHas('action_logs', ['occurrence_id' => $occurrence->id, 'outcome' => 'completed']);
     }
 }

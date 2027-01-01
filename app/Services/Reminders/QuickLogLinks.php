@@ -6,8 +6,8 @@ use App\Models\Occurrence;
 use Illuminate\Support\Facades\URL;
 
 /**
- * The pair of one-click signed URLs a reminder mail can offer for an
- * occurrence: Done, and Didn't happen. Both ActionDueNotification (once) and
+ * The pair of signed URLs a reminder mail can offer for an occurrence: Done, and
+ * Didn't happen. Each opens a page with one button, which is what records it. Both ActionDueNotification (once) and
  * DailyDigestNotification (once per row) need the same pair built the same
  * way, so it lives in one place instead of four inlined
  * `URL::temporarySignedRoute` calls.

@@ -222,9 +222,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // Answering a cue straight from the email. Outside `auth` by design — see
-// QuickLogController for the trade this accepts and what bounds it.
-Route::get('o/{occurrence}/{outcome}', QuickLogController::class)
-    ->middleware(['signed', 'throttle:20,1'])
-    ->name('occurrences.quick-log');
+// QuickLogController for the trade this accepts and what bounds it. Opening the
+// link only asks; the same signed address, posted, is what records.
+Route::middleware(['signed', 'throttle:20,1'])->group(function () {
+    Route::get('o/{occurrence}/{outcome}', [QuickLogController::class, 'show'])->name('occurrences.quick-log');
+    Route::post('o/{occurrence}/{outcome}', [QuickLogController::class, 'store'])->name('occurrences.quick-log.store');
+});
 
 require __DIR__.'/settings.php';

@@ -8,6 +8,7 @@ use App\Models\Occurrence;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class QuickLogTest extends TestCase
@@ -46,11 +47,67 @@ class QuickLogTest extends TestCase
         );
     }
 
+    /**
+     * Mail scanners and link previews open every address in a message. A link
+     * that recorded on being opened would let one of them answer for the
+     * person, in a record that cannot be changed afterwards.
+     */
+    #[DataProvider('oneClickOutcomes')]
+    public function test_opening_a_link_records_nothing_and_asks_first(string $outcome, string $button): void
+    {
+        $occurrence = $this->occurrence();
+        $url = $this->signedUrl($occurrence, $outcome);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSee($occurrence->action->title)
+            ->assertSee('Not recorded yet')
+            ->assertSee($button)
+            ->assertSee('action="'.e($url).'"', false)
+            ->assertSee('method="POST"', false);
+        $this->head($url)->assertOk();
+
+        $this->assertDatabaseCount('action_logs', 0);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function oneClickOutcomes(): array
+    {
+        return [
+            'done' => ['completed', 'Record as done'],
+            'did not happen' => ['skipped', "Record that it didn't happen"],
+        ];
+    }
+
+    /**
+     * Links work for seven days, so the page says which occasion it is about,
+     * on the clock of the person it belongs to.
+     */
+    public function test_it_names_the_occasion_on_the_persons_own_clock(): void
+    {
+        $occurrence = $this->occurrence();
+        $occurrence->action->intention->user->update(['timezone' => 'Australia/Brisbane']);
+        $occurrence->update(['scheduled_for' => '2026-12-30T21:30:00+00:00']);
+
+        $this->get($this->signedUrl($occurrence, 'completed'))->assertSee('Thu 31 Dec, 07:30');
+    }
+
+    /** Neither answer may be the right one, and then the occasion is in the app. */
+    public function test_it_offers_a_way_to_record_something_else(): void
+    {
+        $occurrence = $this->occurrence();
+
+        $this->get($this->signedUrl($occurrence, 'completed'))
+            ->assertSee('href="'.route('training.session.show', $occurrence).'"', false);
+    }
+
     public function test_a_signed_link_logs_the_outcome_without_a_login(): void
     {
         $occurrence = $this->occurrence();
 
-        $response = $this->get($this->signedUrl($occurrence, 'completed'));
+        $response = $this->post($this->signedUrl($occurrence, 'completed'));
 
         $response->assertOk();
         $response->assertSee('Marked');
@@ -68,7 +125,7 @@ class QuickLogTest extends TestCase
     {
         $occurrence = $this->occurrence();
 
-        $this->get($this->signedUrl($occurrence, 'skipped'))->assertOk();
+        $this->post($this->signedUrl($occurrence, 'skipped'))->assertOk();
 
         $this->assertDatabaseHas('action_logs', ['occurrence_id' => $occurrence->id, 'outcome' => 'skipped']);
     }
@@ -78,15 +135,17 @@ class QuickLogTest extends TestCase
         $occurrence = $this->occurrence();
 
         $this->get($this->signedUrl($occurrence, 'failed'))->assertNotFound();
+        $this->post($this->signedUrl($occurrence, 'failed'))->assertNotFound();
 
         $this->assertDatabaseCount('action_logs', 0);
     }
 
-    public function test_an_unsigned_url_is_rejected(): void
+    #[DataProvider('methods')]
+    public function test_an_unsigned_url_is_rejected(string $method): void
     {
         $occurrence = $this->occurrence();
 
-        $response = $this->get("/o/{$occurrence->id}/completed");
+        $response = $this->call($method, "/o/{$occurrence->id}/completed");
 
         $response->assertForbidden();
         // Never a redirect to login carrying the intended URL — there is no
@@ -97,14 +156,26 @@ class QuickLogTest extends TestCase
         $this->assertDatabaseCount('action_logs', 0);
     }
 
-    public function test_an_expired_link_is_rejected(): void
+    /**
+     * Opening and confirming are refused alike: a page left open past the
+     * seventh day still has its button.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function methods(): array
+    {
+        return ['opening it' => ['GET'], 'confirming it' => ['POST']];
+    }
+
+    #[DataProvider('methods')]
+    public function test_an_expired_link_is_rejected(string $method): void
     {
         $occurrence = $this->occurrence();
         $url = $this->signedUrl($occurrence, 'completed');
 
         $this->travel(8)->days();
 
-        $response = $this->get($url);
+        $response = $this->call($method, $url);
 
         $response->assertForbidden();
         $response->assertHeaderMissing('Location');
@@ -118,10 +189,23 @@ class QuickLogTest extends TestCase
         $occurrence = $this->occurrence();
         $url = $this->signedUrl($occurrence, 'completed');
 
-        $this->get($url)->assertOk();
-        $this->get($url)->assertOk()->assertSee('already logged', false);
+        $this->post($url)->assertOk();
+        $this->post($url)->assertOk()->assertSee('already logged', false);
 
         $this->assertDatabaseCount('action_logs', 1);
+    }
+
+    /** The other link in the same email, opened after the first was used. */
+    public function test_a_link_to_an_answered_occasion_offers_nothing_to_confirm(): void
+    {
+        $occurrence = $this->occurrence();
+        $this->post($this->signedUrl($occurrence, 'completed'))->assertOk();
+
+        $this->get($this->signedUrl($occurrence, 'skipped'))
+            ->assertOk()
+            ->assertSee('already logged', false)
+            ->assertSee('Completed')
+            ->assertDontSee('<form', false);
     }
 
     /**
@@ -143,6 +227,7 @@ class QuickLogTest extends TestCase
         );
 
         $this->get($tampered)->assertForbidden();
+        $this->post($tampered)->assertForbidden();
 
         $this->assertDatabaseCount('action_logs', 0);
     }
@@ -158,7 +243,7 @@ class QuickLogTest extends TestCase
         $record = route('loops.record', $occurrence->action->intention_id);
 
         foreach (['first click', 'second click'] as $click) {
-            $this->get($url)
+            $this->post($url)
                 ->assertOk()
                 ->assertDontSee('You can change this')
                 ->assertSee('stays as it was logged')
