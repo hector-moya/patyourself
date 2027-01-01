@@ -44,6 +44,7 @@ class CatchUpController extends Controller
         $occurrences = Occurrence::query()
             ->unlogged()
             ->with('action.intention:id,title,workflow')
+            ->withExists('performedSets')
             ->where('scheduled_for', '<=', Date::now())
             ->when($since !== null, fn (Builder $query) => $query->where('scheduled_for', '>=', $since))
             ->whereHas('action.intention', fn (Builder $query) => $query
@@ -63,6 +64,9 @@ class CatchUpController extends Controller
                 'action_id' => $occurrence->action_id,
                 'action_title' => $occurrence->action->title,
                 'scheduled_for' => $occurrence->scheduled_for->timezone($timezone)->toIso8601String(),
+                // Whether its record has anything in it yet, so the way in can
+                // say continue rather than start.
+                'recording_started' => $occurrence->performed_sets_exists,
             ])->values()->all(),
             'showing_all' => $showingAll,
             'has_older' => $occurrences->count() > self::LIMIT,

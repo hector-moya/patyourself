@@ -26,21 +26,42 @@ use Inertia\Response;
  */
 class SessionController extends Controller
 {
-    public function materialise(Action $action, MaterialisesOccasion $materialises): RedirectResponse
+    public function materialise(Action $action, MaterialisesOccasion $materialises, SessionScreen $screen): RedirectResponse
     {
         Gate::authorize('log', $action);
 
         $occurrence = $materialises->forAction($action);
 
-        // Redirects straight into the session this occasion now belongs to,
-        // not back to wherever recording began — there is somewhere for the
-        // user to land now that `show` exists. The flash survives alongside
+        // Redirects straight into the workout this occasion now belongs to,
+        // not back to wherever recording began. The flash survives alongside
         // it in the same shape ActionLogController and OccurrenceLogController
         // already use to hand an id back to the page that posted, for anything
         // else still reading it that way.
-        return redirect()
-            ->route('training.session.show', $occurrence)
+        return $this->intoTheWorkout($occurrence, $screen)
             ->with('occurrence_id', $occurrence->id);
+    }
+
+    /**
+     * Opens a workout whose occasion already exists, wherever it was left.
+     */
+    public function resume(Occurrence $occurrence, SessionScreen $screen): RedirectResponse
+    {
+        Gate::authorize('log', $occurrence);
+
+        return $this->intoTheWorkout($occurrence, $screen);
+    }
+
+    /**
+     * The next exercise with sets left, or the session itself when there is
+     * none: that is where the list and the verdict are.
+     */
+    private function intoTheWorkout(Occurrence $occurrence, SessionScreen $screen): RedirectResponse
+    {
+        $exercise = $screen->nextExercise($occurrence);
+
+        return $exercise === null
+            ? redirect()->route('training.session.show', $occurrence)
+            : redirect()->route('training.exercise.show', [$occurrence, $exercise]);
     }
 
     /**

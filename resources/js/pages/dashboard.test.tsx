@@ -1,5 +1,5 @@
 import type * as InertiaReact from '@inertiajs/react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -61,6 +61,7 @@ function occasion(
         loop_id: 3,
         loop_title: 'Evening snacking',
         workflow: null,
+        recording_started: false,
         title: 'Lunch without bread',
         description: null,
         due: 'due_now',
@@ -792,6 +793,43 @@ describe('Dashboard', () => {
      * mis-resolves in the first place. That is the point of layering them —
      * this test is the outermost proof that the pair holds together.
      */
+    it('offers to continue a workout that already has sets in it', () => {
+        renderDashboard({
+            occasions: [occasion({ workflow: 'gym', recording_started: true })],
+        });
+
+        expect(
+            screen.getByRole('link', { name: 'Continue workout' }),
+        ).toBeInTheDocument();
+    });
+
+    /** The sets outlive the press that logs the outcome, and so does the way
+     *  back to them. */
+    it('links a logged gym row to its workout, and a plain one to nothing', () => {
+        renderDashboard({
+            occasions: [
+                occasion({
+                    workflow: 'gym',
+                    recording_started: true,
+                    outcome: 'completed',
+                }),
+                occasion({
+                    action_id: 8,
+                    occurrence_id: 43,
+                    outcome: 'completed',
+                }),
+            ],
+        });
+
+        const gym = within(screen.getByTestId('occasion-7'));
+        const plain = within(screen.getByTestId('occasion-8'));
+
+        expect(
+            gym.getByRole('link', { name: 'See the workout' }),
+        ).toHaveAttribute('href', '/occurrences/42/session');
+        expect(plain.queryByRole('link')).not.toBeInTheDocument();
+    });
+
     it('renders the plain verdict controls for a loop whose workflow is an inherited property name', () => {
         renderDashboard({
             occasions: [occasion({ workflow: 'constructor' })],

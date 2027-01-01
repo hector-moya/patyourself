@@ -55,7 +55,7 @@ describe('GymRecord', () => {
      * line would then point at the wrong kind of route (a POST-only endpoint)
      * instead of the session screen — verified by direct mutation and rerun.
      */
-    it('renders one compact line linking to the session page once the occurrence exists', () => {
+    it('opens the workout where it was left once the occurrence exists', () => {
         render(
             <GymRecord
                 occurrenceId={42}
@@ -64,9 +64,41 @@ describe('GymRecord', () => {
             />,
         );
 
-        const link = screen.getByRole('link');
+        const link = screen.getByRole('link', { name: 'Start workout' });
 
-        expect(link).toHaveAttribute('href', '/occurrences/42/session');
+        expect(link).toHaveAttribute('href', '/occurrences/42/session/resume');
+    });
+
+    it('says continue once there is a set in it', () => {
+        render(
+            <GymRecord
+                occurrenceId={42}
+                actionId={7}
+                recordingStarted
+                onOccurrenceMaterialised={vi.fn()}
+            />,
+        );
+
+        expect(
+            screen.getByRole('link', { name: 'Continue workout' }),
+        ).toHaveAttribute('href', '/occurrences/42/session/resume');
+    });
+
+    /** Logging an outcome used to close the only door to the sets under it. */
+    it('links to the whole workout once the outcome is logged', () => {
+        render(
+            <GymRecord
+                occurrenceId={42}
+                actionId={7}
+                recordingStarted
+                isLogged
+                onOccurrenceMaterialised={vi.fn()}
+            />,
+        );
+
+        expect(
+            screen.getByRole('link', { name: 'See the workout' }),
+        ).toHaveAttribute('href', '/occurrences/42/session');
     });
 
     /**

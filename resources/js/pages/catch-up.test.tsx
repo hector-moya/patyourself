@@ -22,6 +22,7 @@ function occurrence(
         loop_id: 1,
         loop_title: 'Eating to 80%',
         workflow: null,
+        recording_started: false,
         action_id: 1,
         action_title: 'Dinner',
         scheduled_for: '2026-08-24T19:00:00+00:00',

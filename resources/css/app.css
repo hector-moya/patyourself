@@ -90,6 +90,7 @@
 
     --color-border: var(--border);
     --color-input: var(--input);
+    --color-control: var(--control);
     --color-ring: var(--ring);
 
     --color-chart-1: var(--chart-1);
@@ -141,6 +142,7 @@
 
     --border: #EAE0CF;              /* line */
     --input: #DDD0BA;               /* line-strong */
+    --control: #8F8374;             /* the outline of something you press or type in: 3:1 on paper */
     --ring: #E26B3E;
 
     --chart-1: #E26B3E;
@@ -192,6 +194,7 @@
 
     --border: #352D22;
     --input: #463C2D;
+    --control: #85796A;
     --ring: #EE7E50;
 
     --chart-1: #EE7E50;

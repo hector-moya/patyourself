@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Intention;
+use App\Models\PerformedSet;
 use App\Models\Strategy;
 use App\Services\Companion\CompanionResolver;
 use App\Services\Scheduling\TodaysOccasion;
@@ -55,6 +56,12 @@ class NotebookController extends Controller
             ])
             ->values();
 
+        // One read for the whole day, whatever is on it.
+        $started = PerformedSet::query()
+            ->whereIn('occurrence_id', $occasions->pluck('occurrence.id')->filter())
+            ->distinct()
+            ->pluck('occurrence_id');
+
         return Inertia::render('dashboard', [
             'today' => Date::now($timezone)->toDateString(),
             // Where the timeline draws its "now" rule. Sent rather than read
@@ -64,7 +71,7 @@ class NotebookController extends Controller
             // already called due.
             'now' => Date::now($timezone)->toIso8601String(),
             'occasions' => $occasions
-                ->map(fn (TodaysOccasion $occasion): array => $this->occasionPayload($occasion, $activeLoops, $timezone))
+                ->map(fn (TodaysOccasion $occasion): array => $this->occasionPayload($occasion, $activeLoops, $started, $timezone))
                 ->values()->all(),
             'ready_for_verdict' => $this->readyForVerdict($activeLoops),
             // Whether the account has any loop at all, in any status. Only a
@@ -85,9 +92,10 @@ class NotebookController extends Controller
      * One row of the timeline.
      *
      * @param  Collection<int, Intention>  $activeLoops
-     * @return array{occurrence_id: ?int, action_id: int, loop_id: int, loop_title: string, workflow: ?string, title: string, description: ?string, due: string, scheduled_for: ?string, strategy: ?string, outcome: ?string}
+     * @param  Collection<int, int>  $started
+     * @return array{occurrence_id: ?int, action_id: int, loop_id: int, loop_title: string, workflow: ?string, recording_started: bool, title: string, description: ?string, due: string, scheduled_for: ?string, strategy: ?string, outcome: ?string}
      */
-    private function occasionPayload(TodaysOccasion $occasion, Collection $activeLoops, string $timezone): array
+    private function occasionPayload(TodaysOccasion $occasion, Collection $activeLoops, Collection $started, string $timezone): array
     {
         $loopId = $occasion->action->intention_id;
 
@@ -105,6 +113,10 @@ class NotebookController extends Controller
             // screen. Always sent, so the client routes on a value rather than
             // inferring from an absent key.
             'workflow' => $occasion->action->intention->workflow,
+            // Whether that surface has anything in it yet, so the way in can
+            // say continue rather than start.
+            'recording_started' => $occasion->occurrence !== null
+                && $started->contains($occasion->occurrence->id),
             'title' => $occasion->action->title,
             'description' => $occasion->action->description,
             'due' => $occasion->due,

@@ -641,13 +641,14 @@ IDs here start with R, so they do not clash with the gaps above.
 
 ### K3. Record a session
 - **Needs:** K2, with the action due today.
-- **Steps:** Today → open it → **Track sets →** → pick an exercise → enter weight and reps → tick. Record all sets, go back, then log an outcome.
+- **Steps:** Today → **Start workout** → check the weight and reps → **Save set 1**, and so on. After the last set press **Next: …**, and after the last exercise **Finish workout**, then log an outcome.
 - **Expect:**
-  - Weight carries down to the next set. Empty weight means body weight, and shows blank rather than 0kg.
-  - Dots fill in per exercise. Recorded sets cannot be edited.
+  - Every set shows at once, with the current one marked. Each starts from the same set last time, or from the set before it.
+  - Empty weight means body weight, and shows a dash rather than 0.
+  - Dots fill in per exercise. Pressing a saved set corrects or removes it.
   - Recording sets never logs the outcome. That is a separate press, and "Logged: Did it" then takes the form's place.
-  - The next session shows "last 60kg · 10 / 10 / 8 · date".
-- **Also try:** no reps (error); a cue-anchored gym action; **Track sets** from Catch up; two tabs both logging (the second is told it was not saved).
+  - The next session shows "Last time 60kg · 10 / 10 / 8 · date".
+- **Also try:** no reps (error); a cue-anchored gym action; **Start workout** from Catch up; leaving halfway (**Continue workout** goes back to the next exercise); no connection (it says the set was not saved and keeps the numbers); two tabs both logging (the second is told it was not saved).
 
 ### K4. Look back at one exercise
 - **Needs:** K3.

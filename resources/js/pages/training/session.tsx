@@ -62,17 +62,17 @@ export default function Session({
     const back = (
         <Link
             href="/dashboard"
-            className="-ml-1 flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+            className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-md text-foreground"
             aria-label="Back to today"
         >
-            <ChevronLeft className="size-5" />
+            <ChevronLeft className="size-6" aria-hidden="true" />
         </Link>
     );
 
     return (
         <CoachLayout title={actionTitle} headerLeading={back}>
             <div className="flex flex-col gap-6">
-                <p className="text-sm text-foreground">
+                <p className="text-base text-foreground">
                     {actionTitle}
                     <span className="text-muted-foreground">
                         {' · '}
@@ -96,13 +96,18 @@ export default function Session({
                 )}
 
                 {loggedOutcome === null ? (
-                    <VerdictForm
-                        action={storeLog.url(occurrenceId)}
-                        className="flex flex-col gap-2"
-                        testId="session-verdict-form"
-                    />
+                    <section className="flex flex-col gap-3">
+                        <h2 className="text-lg font-semibold text-foreground">
+                            What happened?
+                        </h2>
+                        <VerdictForm
+                            action={storeLog.url(occurrenceId)}
+                            className="flex flex-col gap-3"
+                            testId="session-verdict-form"
+                        />
+                    </section>
                 ) : (
-                    <p role="status" className="text-sm text-foreground">
+                    <p role="status" className="text-base text-foreground">
                         Logged:{' '}
                         {
                             OUTCOMES.find(
@@ -126,24 +131,23 @@ function ExerciseRow({
     return (
         <li
             data-testid={`exercise-row-${exercise.id}`}
-            className="py-3"
         >
             <Link
                 href={showExercise.url({
                     occurrence: occurrenceId,
                     exercise: exercise.id,
                 })}
-                className="flex items-center justify-between gap-3"
+                className="flex min-h-14 items-center justify-between gap-3 py-2"
             >
                 <span
                     data-testid="exercise-name"
-                    className="min-w-0 flex-1 truncate text-sm text-foreground"
+                    className="min-w-0 flex-1 text-base text-foreground"
                 >
                     {exercise.name}
                 </span>
                 <span
                     data-testid={`exercise-target-${exercise.id}`}
-                    className="shrink-0 font-mono text-xs text-muted-foreground"
+                    className="shrink-0 text-base text-muted-foreground tabular-nums"
                 >
                     {exercise.target_sets} x {exercise.target_reps}
                 </span>
@@ -175,7 +179,7 @@ function SetDots({
     return (
         <span
             data-testid={testId}
-            className="flex shrink-0 gap-1"
+            className="flex shrink-0 gap-1.5"
             aria-label={`${Math.min(performed, target)} of ${target} sets recorded`}
         >
             {Array.from({ length: target }, (_, index) => index < performed).map(
@@ -186,8 +190,10 @@ function SetDots({
                         data-filled={filled}
                         aria-hidden="true"
                         className={cn(
-                            'size-2 rounded-full',
-                            filled ? 'bg-foreground' : 'bg-border',
+                            'size-2.5 rounded-full border',
+                            filled
+                                ? 'border-success bg-success'
+                                : 'border-control',
                         )}
                     />
                 ),

@@ -62,4 +62,23 @@ class SessionScreen
             ])
             ->all();
     }
+
+    /**
+     * The first exercise on the routine with sets still to do, or null when
+     * there is none left or no routine to have any.
+     *
+     * Where opening a workout lands. The target is read here as the person's
+     * own note of when they meant to move on, never as something to be marked
+     * against: an exercise they have moved past stays open to another set.
+     */
+    public function nextExercise(Occurrence $occurrence): ?Exercise
+    {
+        foreach ($this->for($occurrence) as $row) {
+            if ($row['performed_sets']->count() < $row['target_sets']) {
+                return $row['exercise'];
+            }
+        }
+
+        return null;
+    }
 }

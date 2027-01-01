@@ -168,6 +168,7 @@
 }
 .py-btn--md{height:44px;padding:0 18px;font-size:var(--text-base);}
 .py-btn--sm{height:34px;padding:0 13px;font-size:var(--text-sm);border-radius:var(--radius-xs);}
+.py-btn--lg{min-height:56px;padding:8px 18px;font-size:18px;line-height:1.2;white-space:normal;text-align:center;}
 .py-btn--full{width:100%;}
 .py-btn--wrap{height:auto;min-height:34px;max-width:100%;padding-block:6px;white-space:normal;overflow-wrap:anywhere;text-align:left;}
 .py-btn:active{transform:scale(0.98);}

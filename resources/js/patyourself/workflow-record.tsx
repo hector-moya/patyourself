@@ -26,6 +26,8 @@ interface WorkflowRecordSlotProps {
     workflow: string | null;
     occurrenceId: number | null;
     actionId: number;
+    recordingStarted?: boolean;
+    isLogged?: boolean;
     /** Forwarded to the surface untouched — see `WorkflowRecordProps` for why
      *  it exists and what the host does with it. */
     onOccurrenceMaterialised: (occurrenceId: number) => void;
@@ -85,6 +87,8 @@ export function WorkflowRecord({
     workflow,
     occurrenceId,
     actionId,
+    recordingStarted = false,
+    isLogged = false,
     onOccurrenceMaterialised,
     registry = WORKFLOWS,
 }: WorkflowRecordSlotProps) {
@@ -101,6 +105,8 @@ export function WorkflowRecord({
             <Record
                 occurrenceId={occurrenceId}
                 actionId={actionId}
+                recordingStarted={recordingStarted}
+                isLogged={isLogged}
                 onOccurrenceMaterialised={onOccurrenceMaterialised}
             />
         </WorkflowRecordBoundary>

@@ -216,6 +216,8 @@ export interface PendingOccurrenceData {
     loop_title: string;
     /** The loop's recording surface. Null for the plain screen. */
     workflow: string | null;
+    /** Whether that surface has anything recorded on it yet. */
+    recording_started: boolean;
     action_id: number;
     action_title: string;
     scheduled_for: string;

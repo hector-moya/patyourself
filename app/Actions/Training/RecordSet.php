@@ -9,8 +9,9 @@ use App\Services\Scheduling\ResolvesOccasionSlot;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Records one set actually performed during a session — the gym workflow's
- * record extension site's only writer.
+ * Records one set actually performed during a session. The only way a set
+ * comes to exist: {@see CorrectSet} and {@see RemoveSet} put right what this
+ * has already written.
  *
  * Recording does not log: a {@see PerformedSet} never touches an ActionLog
  * or anything the companion's `logCount` reads from, however many sets a

@@ -56,6 +56,12 @@ export interface WorkflowRecordProps {
      */
     occurrenceId: number | null;
     actionId: number;
+    /** Whether the record has anything in it yet, so a surface can offer to
+     *  carry on rather than to start. */
+    recordingStarted?: boolean;
+    /** Whether the occasion already has its outcome. The surface is then a way
+     *  back to the record, drawn under a row that is answered. */
+    isLogged?: boolean;
     /**
      * Called once the surface itself materialises an occasion — the same
      * transition `occurrenceId: null` describes above, only discovered after

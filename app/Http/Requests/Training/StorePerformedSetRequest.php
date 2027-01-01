@@ -22,6 +22,18 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class StorePerformedSetRequest extends FormRequest
 {
+    /**
+     * What a set may hold. The upper limits are the columns' own: past them
+     * MySQL refuses the row, which SQLite does not, so a slipped digit would be
+     * a server error in production and nothing at all here.
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const NUMBERS = [
+        'reps' => ['required', 'integer', 'min:1', 'max:9999'],
+        'weight' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
+    ];
+
     public function authorize(): bool
     {
         return true; // ownership of the occasion is enforced in the controller
@@ -42,8 +54,7 @@ class StorePerformedSetRequest extends FormRequest
                     }
                 },
             ],
-            'reps' => ['required', 'integer', 'min:1'],
-            'weight' => ['nullable', 'numeric', 'min:0'],
+            ...self::NUMBERS,
         ];
     }
 

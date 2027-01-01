@@ -102,6 +102,7 @@ function CatchUpRow({ occurrence }: { occurrence: PendingOccurrenceData }) {
                 workflow={occurrence.workflow}
                 occurrenceId={occurrenceId}
                 actionId={occurrence.action_id}
+                recordingStarted={occurrence.recording_started}
                 onOccurrenceMaterialised={setOccurrenceId}
             />
 

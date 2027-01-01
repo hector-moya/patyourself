@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Training;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Training\StorePerformedSetRequest;
 use App\Http\Requests\Training\StoreRoutineExerciseRequest;
-use App\Models\ActionExercise;
 use App\Models\Exercise;
 use App\Models\Occurrence;
 use App\Models\PerformedSet;
 use App\Services\Training\LastPerformance;
+use App\Services\Training\SessionScreen;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -45,7 +45,7 @@ use Inertia\Response;
  */
 class ExerciseController extends Controller
 {
-    public function show(Occurrence $occurrence, Exercise $exercise, Request $request, LastPerformance $lastPerformance): Response
+    public function show(Occurrence $occurrence, Exercise $exercise, Request $request, LastPerformance $lastPerformance, SessionScreen $screen): Response
     {
         Gate::authorize('log', $occurrence);
 
@@ -54,10 +54,12 @@ class ExerciseController extends Controller
             404,
         );
 
-        $routine = ActionExercise::query()
-            ->where('action_id', $occurrence->action_id)
-            ->where('exercise_id', $exercise->id)
-            ->first();
+        $occurrence->loadMissing(['action', 'log']);
+
+        // The whole routine, not just this row: the screen says which exercise
+        // of the workout this is and where the next one is.
+        $routine = collect($screen->for($occurrence));
+        $row = $routine->first(fn (array $row): bool => $row['exercise']->is($exercise));
 
         $performedSets = PerformedSet::query()
             ->where('occurrence_id', $occurrence->id)
@@ -70,16 +72,28 @@ class ExerciseController extends Controller
 
         return Inertia::render('training/exercise', [
             'occurrence_id' => $occurrence->id,
+            'action_title' => $occurrence->action->title,
+            'is_logged' => $occurrence->log !== null,
+            'routine' => $routine
+                ->map(fn (array $row): array => [
+                    'id' => $row['exercise']->id,
+                    'name' => $row['exercise']->name,
+                    'target_sets' => $row['target_sets'],
+                    'performed_count' => $row['performed_sets']->count(),
+                ])
+                ->values()
+                ->all(),
             'exercise' => [
                 'id' => $exercise->id,
                 'name' => $exercise->name,
-                'target_sets' => $routine?->target_sets,
-                'target_reps' => $routine?->target_reps,
+                'target_sets' => $row['target_sets'] ?? null,
+                'target_reps' => $row['target_reps'] ?? null,
                 'instructions' => $exercise->instructions ?? [],
                 'image_path' => $exercise->image_path,
             ],
             'performed_sets' => $performedSets
                 ->map(fn (PerformedSet $set): array => [
+                    'id' => $set->id,
                     'reps' => $set->reps,
                     'weight' => $set->weight === null ? null : (float) $set->weight,
                 ])

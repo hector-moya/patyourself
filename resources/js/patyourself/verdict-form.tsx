@@ -58,7 +58,7 @@ export default function VerdictForm({
                         {OUTCOMES.map((option) => (
                             <label
                                 key={option.value}
-                                className="flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground has-checked:border-primary has-checked:text-foreground"
+                                className="flex min-h-11 cursor-pointer items-center rounded-full border border-control px-4 text-base text-foreground has-checked:border-primary has-checked:bg-accent has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
                             >
                                 <input
                                     type="radio"
@@ -80,10 +80,10 @@ export default function VerdictForm({
                                 rows={2}
                                 placeholder="What happened, in your words"
                                 aria-label="What happened, in your words"
-                                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                                className="w-full rounded-md border border-control bg-background px-3 py-2 text-base"
                             />
                             {errors.reason && (
-                                <p className="text-xs text-destructive">
+                                <p className="text-sm text-destructive">
                                     {errors.reason}
                                 </p>
                             )}

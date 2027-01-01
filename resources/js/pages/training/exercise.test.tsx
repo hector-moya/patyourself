@@ -35,6 +35,9 @@ function exercise(overrides: Partial<ExerciseData> = {}): ExerciseData {
 function renderExercise(overrides: Partial<ExerciseProps> = {}) {
     const props: ExerciseProps = {
         occurrence_id: 42,
+        action_title: 'Push day',
+        is_logged: false,
+        routine: [],
         exercise: exercise(),
         performed_sets: [],
         last: null,
@@ -217,12 +220,105 @@ describe('ExerciseScreen', () => {
         renderExercise({
             exercise: exercise({ target_sets: null, target_reps: null }),
             performed_sets: [
-                { reps: 10, weight: 60 },
-                { reps: 8, weight: 60 },
+                { id: 1, reps: 10, weight: 60 },
+                { id: 2, reps: 8, weight: 60 },
             ],
         });
 
         expect(screen.getByTestId('set-row-open-3')).toBeInTheDocument();
+    });
+
+    /** People climb in weight across a session, so one weight for the whole
+     *  line would be a false statement about it. */
+    it('spells out last time when its sets carried different weights', () => {
+        renderExercise({
+            last: {
+                performed_at: '2026-09-02T09:00:00+00:00',
+                sets: [
+                    { reps: 10, weight: 40 },
+                    { reps: 8, weight: 50 },
+                ],
+            },
+        });
+
+        expect(screen.getByTestId('last-performance')).toHaveTextContent(
+            '40kg × 10 / 50kg × 8 · 2 Sep',
+        );
+    });
+
+    it('fills the fields from last time', () => {
+        renderExercise({
+            last: {
+                performed_at: '2026-09-02T09:00:00+00:00',
+                sets: [{ reps: 10, weight: 40 }],
+            },
+        });
+
+        expect(screen.getByLabelText('Weight, kg')).toHaveValue('40');
+        expect(screen.getByLabelText('Reps')).toHaveValue('10');
+    });
+
+    const routine = [
+        { id: 9, name: 'Bench press', target_sets: 1, performed_count: 1 },
+        { id: 11, name: 'Barbell row', target_sets: 3, performed_count: 0 },
+    ];
+    const done = {
+        exercise: exercise({ target_sets: 1 }),
+        performed_sets: [{ id: 1, reps: 10, weight: 60 }],
+    };
+
+    it('says which exercise of the workout this is', () => {
+        renderExercise({ routine });
+
+        expect(screen.getByText('Exercise 1 of 2')).toBeInTheDocument();
+        expect(
+            screen.getByRole('heading', { level: 1, name: 'Push day' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('heading', { level: 2, name: 'Bench press' }),
+        ).toBeInTheDocument();
+    });
+
+    it('goes straight to the next exercise once this one has its sets', () => {
+        renderExercise({ ...done, routine });
+
+        expect(
+            screen.getByRole('link', { name: 'Next: Barbell row' }),
+        ).toHaveAttribute('href', '/occurrences/42/exercises/11');
+    });
+
+    it('goes to the outcome once every exercise has its sets', () => {
+        renderExercise({ ...done, routine: [routine[0]] });
+
+        expect(
+            screen.getByRole('link', { name: 'Finish workout' }),
+        ).toHaveAttribute('href', '/occurrences/42/session');
+    });
+
+    it('does not offer to finish a workout that already has its outcome', () => {
+        renderExercise({ ...done, routine: [routine[0]], is_logged: true });
+
+        expect(
+            screen.getByRole('link', { name: 'Back to the exercises' }),
+        ).toHaveAttribute('href', '/occurrences/42/session');
+    });
+
+    it('keeps the instructions closed until they are asked for', () => {
+        renderExercise({
+            exercise: exercise({ instructions: ['Lower to the chest.'] }),
+        });
+
+        expect(
+            screen.getByText('How to do it').closest('details'),
+        ).not.toHaveAttribute('open');
+    });
+
+    it('shows the picture of the exercise when there is one', () => {
+        renderExercise({ exercise: exercise({ image_path: '/bench.webp' }) });
+
+        expect(
+            screen.getByRole('img', { name: 'Bench press' }),
+        ).toHaveAttribute('src', '/bench.webp');
     });
 
     /**
@@ -239,7 +335,7 @@ describe('ExerciseScreen', () => {
             exercise: exercise({
                 instructions: ['Lower to the chest under control, press to lockout.'],
             }),
-            performed_sets: [{ reps: 10, weight: 60 }],
+            performed_sets: [{ id: 1, reps: 10, weight: 60 }],
             last: {
                 performed_at: '2026-09-02T09:00:00+00:00',
                 sets: [

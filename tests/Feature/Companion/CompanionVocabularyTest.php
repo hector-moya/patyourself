@@ -113,7 +113,9 @@ class CompanionVocabularyTest extends TestCase
             $root.'/app/Actions/Training/AddOwnExercise.php',
             $root.'/app/Actions/Training/DeleteOwnExercise.php',
             $root.'/app/Actions/Training/UpdateOwnExercise.php',
+            $root.'/app/Actions/Training/CorrectSet.php',
             $root.'/app/Actions/Training/RecordSet.php',
+            $root.'/app/Actions/Training/RemoveSet.php',
             $root.'/app/Actions/Training/RemoveRoutineExercise.php',
             $root.'/app/Actions/Training/ReorderRoutine.php',
             $root.'/app/Actions/Training/UpdateRoutineExercise.php',
@@ -129,6 +131,7 @@ class CompanionVocabularyTest extends TestCase
             $root.'/app/Http/Requests/Training/UpdateOwnExerciseRequest.php',
             $root.'/app/Http/Requests/Training/StorePerformedSetRequest.php',
             $root.'/app/Http/Requests/Training/StoreRoutineExerciseRequest.php',
+            $root.'/app/Http/Requests/Training/UpdatePerformedSetRequest.php',
             $root.'/app/Http/Requests/Training/UpdateRoutineExerciseRequest.php',
             $root.'/app/Services/Training/DuplicateExerciseException.php',
             $root.'/app/Services/Training/ExerciseInUseException.php',
@@ -141,7 +144,9 @@ class CompanionVocabularyTest extends TestCase
             $root.'/resources/js/pages/training/session.tsx',
             $root.'/resources/js/patyourself/training/gym-record.tsx',
             $root.'/resources/js/patyourself/training/own-exercise.tsx',
+            $root.'/resources/js/patyourself/training/set-entry.tsx',
             $root.'/resources/js/patyourself/training/set-grid.tsx',
+            $root.'/resources/js/patyourself/training/sets.ts',
             // The two setup surfaces. The routine editor especially: it is
             // where a person writes the targets every other gym screen quotes
             // back at them, so it is the most tempting place in the module to

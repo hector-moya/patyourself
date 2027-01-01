@@ -1,7 +1,12 @@
+import { router } from '@inertiajs/react';
+import { ChevronLeft } from 'lucide-react';
+
 import CoachLayout from '@/layouts/coach-layout';
 import { BottomNav } from '@/patyourself/bottom-nav';
 import { formatOccasionDay } from '@/patyourself/occasion-date';
 import { OwnExerciseSettings } from '@/patyourself/training/own-exercise';
+import { formatSession } from '@/patyourself/training/sets';
+import { index as loops } from '@/routes/loops';
 
 export interface ProgressionSet {
     reps: number;
@@ -43,13 +48,10 @@ export interface ProgressionProps {
  * total, no fraction of one, and no trend named. Every number on this screen
  * is one the user recorded, shown back to them unchanged.
  *
- * This screen carries no back control. `CoachLayout`'s `headerLeading` is
- * optional, and there are two ways in — the exercise screen mid-session, and
- * a routine row on the loop's own record — with nothing in the payload saying
- * which. A fixed back link would send half its visitors somewhere they did
- * not come from, and there is no `GET /exercises/{exercise}` route for one to
- * point at in any case. It carries the tab bar instead: a phone has no rail, and
- * without the bar there was no way off this screen at all.
+ * There are two ways in — the exercise screen mid-workout, and a routine row on
+ * the loop's own record — with nothing in the payload saying which, so Back
+ * goes back rather than to a fixed page. Opened on its own there is nothing to
+ * go back to, and it goes to the loops. The tab bar is the way off it as well.
  */
 export default function ProgressionScreen({
     exercise,
@@ -57,7 +59,20 @@ export default function ProgressionScreen({
     sessions,
 }: ProgressionProps) {
     return (
-        <CoachLayout title={exercise.name} bottomNav={<BottomNav />}>
+        <CoachLayout
+            title={exercise.name}
+            headerLeading={
+                <button
+                    type="button"
+                    aria-label="Back"
+                    onClick={goBack}
+                    className="-ml-3 flex size-11 shrink-0 items-center justify-center rounded-md text-foreground"
+                >
+                    <ChevronLeft className="size-6" aria-hidden="true" />
+                </button>
+            }
+            bottomNav={<BottomNav />}
+        >
             <div className="flex flex-col gap-6">
                 <p className="text-sm text-foreground">{exercise.name}</p>
 
@@ -104,39 +119,12 @@ export default function ProgressionScreen({
     );
 }
 
-/**
- * "60kg · 10 / 10 / 8" when every set carried the same weight, and
- * "60kg × 10 / 60kg × 10 / 65kg × 8" when they did not.
- *
- * The exercise screen's own last-session line reads the weight off the first
- * set and says so, which is a fair simplification for one line about one
- * session. Across a history it would be a false statement: a session of
- * 60/60/65 is not a session at 60. So a mixed session is spelled out rather
- * than collapsed.
- *
- * A null weight is body weight — "not applicable" — and contributes bare reps
- * in either form. It is never rendered as `0kg`: zero is a weight, and a
- * reader cannot tell the two apart.
- */
-export function formatSession(sets: ProgressionSet[]): string {
-    if (sets.length === 0) {
-        return '';
+function goBack(): void {
+    if (window.history.length > 1) {
+        window.history.back();
+
+        return;
     }
 
-    const distinctWeights = new Set(sets.map((set) => set.weight));
-
-    if (distinctWeights.size === 1) {
-        const weight = sets[0].weight;
-        const reps = sets.map((set) => set.reps).join(' / ');
-
-        return weight === null ? reps : `${weight}kg · ${reps}`;
-    }
-
-    return sets
-        .map((set) =>
-            set.weight === null
-                ? `${set.reps}`
-                : `${set.weight}kg × ${set.reps}`,
-        )
-        .join(' / ');
+    router.visit(loops.url());
 }

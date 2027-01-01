@@ -27,6 +27,10 @@ The module writes down what was lifted. It suggests no weight, detects no record
 volume total, no fraction of a target, and names no trend. Showing what was lifted is recording;
 saying what it means is coaching, and the coach is in Claude, not in here.
 
+A set's fields arrive filled in with the person's **own earlier numbers**, last time's or the set just
+done, unchanged. That is their record put where they would otherwise retype it, not a weight to aim
+for: nothing is added to it, and nothing is saved until they press. See `plannedSets` in `sets.ts`.
+
 ## 2. Three gym sessions a week is one loop
 
 An upper-body Monday and a lower-body Thursday are **two actions on one loop**, not two loops. The
@@ -108,7 +112,10 @@ third-party export containing arbitrary prose that no vocabulary rule can constr
 | `GET exercises` | `training.exercises.index` | Catalogue search, **JSON**, for the picker |
 | `POST actions/{action}/session` | `training.session.materialise` | Begin recording |
 | `GET occurrences/{occurrence}/session` | `training.session.show` | The session screen |
+| `GET occurrences/{occurrence}/session/resume` | `training.session.resume` | Redirects to the first exercise with sets left, else the session screen |
 | `POST occurrences/{occurrence}/sets` | `occurrences.sets.store` | Record one set |
+| `PATCH occurrences/{occurrence}/sets/{performedSet}` | `occurrences.sets.update` | Correct a recorded set |
+| `DELETE occurrences/{occurrence}/sets/{performedSet}` | `occurrences.sets.destroy` | Take a recorded set out |
 | `GET occurrences/{occurrence}/exercises/{exercise}` | `training.exercise.show` | The exercise screen |
 | `GET exercises/{exercise}/progression` | `training.progression.show` | One movement across sessions |
 
@@ -133,10 +140,13 @@ Picking one of your own shows an **Edit** link to its history page. That link is
 exercise that is on no routine and in no session, so without it an unused one could never be deleted.
 
 **The gym record slot** (`gym-record.tsx`) — registered at `WORKFLOWS.gym.record`, drawn inline by
-`WorkflowRecord` on the dashboard and catch-up cards. Its whole job is one line that gets the user to
-the session. With an occurrence in hand that is a plain link; without one — a cue-anchored action whose
-slot does not exist yet — it must **write** first (`training.session.materialise`), then read the
-occurrence id off the landed page and hand it to the host via `onOccurrenceMaterialised`.
+`WorkflowRecord` on the dashboard and catch-up cards. Its whole job is one button that gets the user
+into the workout: **Start workout**, or **Continue workout** once a set is in it. With an occurrence in
+hand that is a plain link to `training.session.resume`; without one — a cue-anchored action whose slot
+does not exist yet — it must **write** first (`training.session.materialise`, which lands in the same
+place), then read the occurrence id off the landed page and hand it to the host via
+`onOccurrenceMaterialised`. On a Today row that already has its outcome it is **See the workout**, a
+link to the session screen.
 
 **The session screen** (`pages/training/session.tsx`) — a dedicated Inertia page, not something the
 slot draws inline. One occasion's routine, its targets, how many of each are already recorded, and the
@@ -144,7 +154,22 @@ plain verdict controls.
 
 **The exercise screen** (`pages/training/exercise.tsx`) and **the progression screen**
 (`pages/training/progression.tsx`) — what to lift and what was lifted last time, then that movement
-across every session. The progression screen is keyed on the **exercise alone**, not on an occasion:
+across every session.
+
+The exercise screen is built for one hand between two sets. `set-grid.tsx` shows every set at once:
+the saved ones, the one you are on, and what the rest start from. `set-entry.tsx` holds that one set's
+weight and reps at the bottom of the screen, with a button that names the set it saves. Pressing a
+saved row puts it back in those fields to correct or remove. After the last planned set the button
+becomes the way to the next exercise.
+
+What a set starts from (`plannedSets`):
+
+- the same set last time, so a climb or a drop in weight carries over;
+- today's weight instead, where last time's weight did not change between that set and the one before;
+- the set before it, past the end of last time;
+- blank, when there is nothing to start from.
+
+The progression screen is keyed on the **exercise alone**, not on an occasion:
 it is the one screen in the module about a movement rather than about a session, and is reachable
 outside a session for that reason. It is also where an exercise of your own is corrected or deleted.
 
@@ -158,7 +183,9 @@ outside a session for that reason. It is also where an exercise of your own is c
 | `RemoveRoutineExercise` | Drops one row and renumbers the rest so the list reads 1, 2, 3 |
 | `ReorderRoutine` | Rewrites the order wholesale |
 | `UpdateRoutineExercise` | Changes one row's targets. Leaves `position` alone |
-| `RecordSet` | Writes one `PerformedSet`. The record site's only writer |
+| `RecordSet` | Writes one `PerformedSet`. The only way a set comes to exist |
+| `CorrectSet` | Changes the reps and weight of a set already recorded |
+| `RemoveSet` | Takes a set out and renumbers the later ones for that exercise |
 | `AddOwnExercise` | Adds a movement for one person. The only writer of an exercise with a `user_id` |
 | `UpdateOwnExercise` | Corrects its name or equipment. Past sessions follow, because they point at it |
 | `DeleteOwnExercise` | Deletes it while no routine holds it and no session has sets on it |
@@ -297,6 +324,7 @@ app/Models/
   PerformedSet.php                            the record site
 app/Actions/Training/                         AddRoutineExercise, RemoveRoutineExercise,
                                               ReorderRoutine, UpdateRoutineExercise, RecordSet,
+                                              CorrectSet, RemoveSet,
                                               AddOwnExercise, UpdateOwnExercise, DeleteOwnExercise
 app/Services/Training/                        SessionScreen, LastPerformance, ExerciseHistory,
                                               RoutineOrderException, DuplicateExerciseException,
@@ -305,7 +333,7 @@ app/Policies/ExercisePolicy.php               who may change or delete an exerci
 app/Http/Controllers/Training/                Routine, Session, PerformedSet, Exercise,
                                               ExerciseCatalogue, OwnExercise, Progression
 app/Http/Requests/Training/                   StoreRoutineExercise, StorePerformedSet,
-                                              ReorderRoutine, UpdateRoutineExercise,
+                                              UpdatePerformedSet, ReorderRoutine, UpdateRoutineExercise,
                                               StoreOwnExercise, UpdateOwnExercise
 app/Mcp/Tools/                                SearchExercisesTool, AddOwnExerciseTool,
                                               AddRoutineExerciseTool, RemoveRoutineExerciseTool
@@ -314,7 +342,9 @@ resources/js/patyourself/training/
   routine-editor.tsx                          WORKFLOWS.gym.config
   gym-record.tsx                              WORKFLOWS.gym.record
   own-exercise.tsx                            name and equipment of your own, and its edit form
-  set-grid.tsx                                one row per set, weight/reps/done
+  sets.ts                                     what a set starts from, what comes next, one-line summary
+  set-grid.tsx                                every set of an exercise, with the current one marked
+  set-entry.tsx                               the current set's weight and reps, and saving them
 resources/js/pages/training/                  session.tsx, exercise.tsx, progression.tsx
 
 tests/Feature/Training/                       including GymWorkflowRegistryTest
@@ -328,10 +358,6 @@ tests/Feature/Training/                       including GymWorkflowRegistryTest
   exercise of your own either.
 - **No exercise images.** The source data has them; `image_path` is null on every imported row.
 - **No rep range** — `target_reps` is a single integer. See §3.
-- **No performed-set editing or deletion.** `RecordSet` is the only writer of a
-  `PerformedSet` and there is no update endpoint, which is why a recorded row
-  renders as settled in the set grid. A mistyped set stays mistyped. A routine
-  row's *targets* are editable — see §6 — but what was lifted is not.
 - **`ReorderRoutine` has no MCP tool.** The connector can add and remove routine rows but not reorder
   them; reordering is a screen-only act.
 - **Nothing verifies the catalogue is seeded** beyond a manual `SELECT COUNT(*)` in the deploy

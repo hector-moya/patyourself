@@ -22,6 +22,8 @@ export interface TodaysOccasionData {
     loop_title: string;
     /** The loop's recording surface. Null for the plain screen. */
     workflow: string | null;
+    /** Whether that surface has anything recorded on it yet. */
+    recording_started: boolean;
     title: string;
     description: string | null;
     due: 'due_now' | 'upcoming' | 'anchored';
@@ -345,18 +347,37 @@ function Timeline({
                         }
                     />
                 ) : (
-                    <button
-                        type="button"
-                        className="t-row"
-                        onClick={() => onToggle(occasion.outcome ? null : key)}
-                    >
-                        {/* Spans, not paragraphs: a button's content model is
-                            phrasing content, and the design's markup was
-                            written for a canvas that never had to say so. */}
-                        <span className="t-title">{occasion.title}</span>
-                        <span className="t-loop">{occasion.loop_title}</span>
-                        <RowTag occasion={occasion} past={isPast} />
-                    </button>
+                    <div>
+                        <button
+                            type="button"
+                            className="t-row"
+                            onClick={() =>
+                                onToggle(occasion.outcome ? null : key)
+                            }
+                        >
+                            {/* Spans, not paragraphs: a button's content model is
+                                phrasing content, and the design's markup was
+                                written for a canvas that never had to say so. */}
+                            <span className="t-title">{occasion.title}</span>
+                            <span className="t-loop">
+                                {occasion.loop_title}
+                            </span>
+                            <RowTag occasion={occasion} past={isPast} />
+                        </button>
+                        {/* What was recorded outlives the outcome, and this is
+                            the way back to it. Nothing is left to materialise:
+                            a logged occasion exists. */}
+                        {occasion.outcome !== null && (
+                            <WorkflowRecord
+                                workflow={occasion.workflow}
+                                occurrenceId={occasion.occurrence_id}
+                                actionId={occasion.action_id}
+                                recordingStarted={occasion.recording_started}
+                                isLogged
+                                onOccurrenceMaterialised={() => {}}
+                            />
+                        )}
+                    </div>
                 )}
             </li>
         );
@@ -488,6 +509,7 @@ function OpenSlot({
                 workflow={occasion.workflow}
                 occurrenceId={occurrenceId}
                 actionId={occasion.action_id}
+                recordingStarted={occasion.recording_started}
                 onOccurrenceMaterialised={setOccurrenceId}
             />
 

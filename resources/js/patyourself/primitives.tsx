@@ -105,7 +105,8 @@ export function Button({
     'aria-label': ariaLabel,
 }: {
     variant?: ButtonVariant;
-    size?: 'sm' | 'md';
+    /** `lg` is the one action a phone screen is for: 56px, and wraps. */
+    size?: 'sm' | 'md' | 'lg';
     icon?: string;
     iconRight?: string;
     children?: ReactNode;

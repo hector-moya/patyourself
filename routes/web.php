@@ -96,6 +96,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('occurrences/{occurrence}/session', [SessionController::class, 'show'])
         ->name('training.session.show');
 
+    // Opens that workout where it was left: the next exercise with sets to do,
+    // or the session screen when there is none. A read that only redirects, so
+    // the cards on Today and Catch-up can link to it.
+    Route::get('occurrences/{occurrence}/session/resume', [SessionController::class, 'resume'])
+        ->name('training.session.resume');
+
     // The exercise screen (task 7): what to lift, what was lifted last time,
     // and where sets against this occasion are recorded. Named and routed
     // now, ahead of the screen itself, so the session screen's link into it
@@ -109,6 +115,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // before anyone presses Done or Missed.
     Route::post('occurrences/{occurrence}/sets', [PerformedSetController::class, 'store'])
         ->name('occurrences.sets.store');
+
+    // Putting a recorded set right, or taking one out. Scoped, so the set has
+    // to belong to the occasion the gate was asked about.
+    Route::patch('occurrences/{occurrence}/sets/{performedSet}', [PerformedSetController::class, 'update'])
+        ->scopeBindings()
+        ->name('occurrences.sets.update');
+    Route::delete('occurrences/{occurrence}/sets/{performedSet}', [PerformedSetController::class, 'destroy'])
+        ->scopeBindings()
+        ->name('occurrences.sets.destroy');
 
     // Searching the exercise catalogue, for the routine editor's picker. JSON,
     // not a page: it feeds a control on a screen the user is already on. Scoped

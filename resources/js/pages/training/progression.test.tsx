@@ -56,7 +56,9 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
     };
 });
 
-import ProgressionScreen, { formatSession } from './progression';
+import { formatSession } from '@/patyourself/training/sets';
+
+import ProgressionScreen from './progression';
 import type {
     ProgressionProps,
     ProgressionSession,
@@ -90,6 +92,21 @@ function renderProgression(overrides: Partial<ProgressionProps> = {}) {
 
     return render(<ProgressionScreen {...props} />);
 }
+
+describe('going back', () => {
+    /** Reached from a workout and from a routine, so it goes back to whichever
+     *  it was rather than to a fixed page. */
+    it('returns to the screen it was opened from', () => {
+        const back = vi.spyOn(window.history, 'back').mockReturnValue();
+        vi.spyOn(window.history, 'length', 'get').mockReturnValue(3);
+        renderProgression();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+        expect(back).toHaveBeenCalledOnce();
+        vi.restoreAllMocks();
+    });
+});
 
 describe('formatSession', () => {
     /**
