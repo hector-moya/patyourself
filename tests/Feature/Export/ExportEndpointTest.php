@@ -3,7 +3,9 @@
 namespace Tests\Feature\Export;
 
 use App\Models\Action;
+use App\Models\Exercise;
 use App\Models\Intention;
+use App\Models\PerformedSet;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -78,6 +80,34 @@ class ExportEndpointTest extends TestCase
 
         $record = json_decode($response->streamedContent(), true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame($reason, $record['loops'][0]['actions'][0]['occurrences'][0]['outcome']['reason']);
+    }
+
+    #[DataProvider('recordedSets')]
+    public function test_a_recorded_set_reaches_the_file(string $format, string $expected): void
+    {
+        $user = User::factory()->create();
+        $loop = Intention::factory()->for($user)->create(['workflow' => 'gym']);
+        $action = Action::factory()->for($loop, 'intention')->create();
+        PerformedSet::factory()
+            ->for($action->occurrences()->create(['scheduled_for' => now()->subDay()]))
+            ->for(Exercise::factory()->create(['name' => 'Nordic curl', 'equipment' => 'body only', 'user_id' => $user->id]))
+            ->create(['reps' => 6, 'weight' => 62.5]);
+
+        $response = $this->actingAs($user)->get(route('export.show', ['format' => $format]));
+
+        $response->assertOk();
+        $this->assertStringContainsString($expected, $response->streamedContent());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function recordedSets(): array
+    {
+        return [
+            'JSON' => ['json', '"weight_kg": 62.5'],
+            'Markdown' => ['md', '- **Nordic curl (body only):** 62.5kg × 6'],
+        ];
     }
 
     public function test_a_guest_cannot_export(): void

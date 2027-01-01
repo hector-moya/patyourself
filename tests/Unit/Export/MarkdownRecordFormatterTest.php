@@ -20,6 +20,7 @@ class MarkdownRecordFormatterTest extends TestCase
                 'description' => null,
                 'type' => 'build',
                 'status' => 'active',
+                'workflow' => null,
                 'chain' => [
                     'cue' => 'the kettle clicks off',
                     'craving' => 'something to do with my hands',
@@ -51,6 +52,7 @@ class MarkdownRecordFormatterTest extends TestCase
                     'recurrence' => 'daily', 'schedule_kind' => 'clock', 'anchor' => null,
                     'status' => 'active',
                     'series_started_at' => '2026-08-15T07:00:00+00:00',
+                    'routine' => [],
                     'occurrences' => [[
                         'scheduled_for' => '2026-08-16T07:00:00+00:00',
                         'fired_at' => '2026-08-16T07:00:00+00:00',
@@ -61,6 +63,7 @@ class MarkdownRecordFormatterTest extends TestCase
                             'context_fields' => ['mood' => 'tired'],
                             'logged_at' => '2026-08-16T20:00:00+00:00',
                         ],
+                        'sets' => [],
                     ]],
                 ]],
                 'notes' => [['body' => 'easier on days I sleep well', 'noted_at' => '2026-08-17T09:00:00+00:00']],
@@ -225,6 +228,95 @@ class MarkdownRecordFormatterTest extends TestCase
         $markdown = (new MarkdownRecordFormatter)->render($record);
 
         $this->assertStringContainsString("- **When:** after I close the laptop\n  and stand up", $markdown);
+    }
+
+    public function test_it_lists_a_gym_actions_routine(): void
+    {
+        $record = $this->record();
+        $record['loops'][0]['workflow'] = 'gym';
+        $record['loops'][0]['actions'][0]['routine'] = [
+            ['exercise' => 'Barbell Squat', 'equipment' => 'barbell', 'target_sets' => 5, 'target_reps' => 10],
+            ['exercise' => 'Nordic curl', 'equipment' => null, 'target_sets' => 1, 'target_reps' => 6],
+        ];
+
+        $markdown = (new MarkdownRecordFormatter)->render($record);
+
+        $this->assertStringContainsString("\nbuild · active · gym\n", $markdown);
+        $this->assertStringContainsString(
+            "### The routine\n\n- **Barbell Squat (barbell):** 5 sets of 10\n- **Nordic curl:** 1 set of 6\n\n",
+            $markdown,
+        );
+    }
+
+    /**
+     * Each set is spelled out under its exercise, because a session at 60, 60
+     * and 65 is not a session at 60. No weight is not 0kg.
+     */
+    public function test_it_lists_the_sets_under_the_occasion_they_belong_to(): void
+    {
+        $record = $this->record();
+        $record['loops'][0]['actions'][0]['occurrences'][0]['sets'] = [
+            $this->set('Barbell Squat', 'barbell', 10, 62.5),
+            $this->set('Nordic curl', null, 6, null),
+            $this->set('Barbell Squat', 'barbell', 8, 60.0),
+        ];
+
+        $markdown = (new MarkdownRecordFormatter)->render($record);
+
+        $this->assertStringContainsString(
+            "  - **Also:** mood: tired\n"
+            ."  - **Barbell Squat (barbell):** 62.5kg × 10 / 60kg × 8\n"
+            ."  - **Nordic curl:** 6 reps\n",
+            $markdown,
+        );
+        $this->assertStringNotContainsString(' 0kg', $markdown);
+    }
+
+    public function test_an_occasion_nobody_logged_still_shows_its_sets(): void
+    {
+        $record = $this->record();
+        $record['loops'][0]['actions'][0]['occurrences'][0]['outcome'] = null;
+        $record['loops'][0]['actions'][0]['occurrences'][0]['sets'] = [
+            $this->set('Nordic curl', null, 1, null),
+        ];
+
+        $markdown = (new MarkdownRecordFormatter)->render($record);
+
+        $this->assertStringContainsString("— not logged\n  - **Nordic curl:** 1 rep\n", $markdown);
+    }
+
+    /** The same movement with other equipment is another exercise. */
+    public function test_exercises_that_share_a_name_are_kept_apart(): void
+    {
+        $record = $this->record();
+        $record['loops'][0]['actions'][0]['occurrences'][0]['sets'] = [
+            $this->set('Bench press', 'barbell', 5, 80.0),
+            $this->set('Bench press', 'dumbbell', 10, 30.0),
+        ];
+
+        $markdown = (new MarkdownRecordFormatter)->render($record);
+
+        $this->assertStringContainsString("  - **Bench press (barbell):** 80kg × 5\n", $markdown);
+        $this->assertStringContainsString("  - **Bench press (dumbbell):** 30kg × 10\n", $markdown);
+    }
+
+    public function test_an_action_without_a_routine_has_no_routine_section(): void
+    {
+        $this->assertStringNotContainsString(
+            'The routine',
+            (new MarkdownRecordFormatter)->render($this->record()),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function set(string $exercise, ?string $equipment, int $reps, ?float $weight): array
+    {
+        return [
+            'exercise' => $exercise, 'equipment' => $equipment, 'set_number' => 1,
+            'reps' => $reps, 'weight_kg' => $weight, 'recorded_at' => '2026-08-16T07:10:00+00:00',
+        ];
     }
 
     /**

@@ -326,8 +326,6 @@ tests/Feature/Training/                       including GymWorkflowRegistryTest
   the catalogue or build a routine. See `docs/DEPLOY-FORGE.md` §14.
 - **An exercise is measured in reps and kilograms only.** A timed plank or a distance does not fit, for an
   exercise of your own either.
-- **The export leaves this module out.** Routines and recorded sets are not in it. G34 in
-  `docs/USER-WORKFLOWS.md`.
 - **No exercise images.** The source data has them; `image_path` is null on every imported row.
 - **No rep range** — `target_reps` is a single integer. See §3.
 - **No performed-set editing or deletion.** `RecordSet` is the only writer of a

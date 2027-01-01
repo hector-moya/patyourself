@@ -3,10 +3,12 @@
 namespace App\Services\Export;
 
 use App\Models\Action;
+use App\Models\ActionExercise;
 use App\Models\ActionLog;
 use App\Models\Intention;
 use App\Models\Note;
 use App\Models\Occurrence;
+use App\Models\PerformedSet;
 use App\Models\Strategy;
 use App\Models\Summary;
 use App\Models\User;
@@ -34,6 +36,11 @@ final readonly class RecordExport
             ->with([
                 'strategies' => fn ($query) => $query->orderBy('version'),
                 'actions.occurrences.log',
+                // The order they were recorded in, which the set numbers alone
+                // lose: each exercise counts its own from 1.
+                'actions.occurrences.performedSets' => fn ($query) => $query->orderBy('id'),
+                'actions.occurrences.performedSets.exercise',
+                'actions.actionExercises.exercise',
                 // `Intention::notes()` bakes in `latest('noted_at')` (DESC) for
                 // its normal, newest-first UI use. Appending another
                 // `orderBy('noted_at')` here would be a no-op — the first
@@ -69,6 +76,7 @@ final readonly class RecordExport
             'description' => $loop->description,
             'type' => $loop->type,
             'status' => $loop->status,
+            'workflow' => $loop->workflow,
             'chain' => [
                 'cue' => $loop->cue,
                 'craving' => $loop->craving,
@@ -131,6 +139,12 @@ final readonly class RecordExport
             'anchor' => $action->metadata['anchor'] ?? null,
             'status' => $action->status,
             'series_started_at' => $this->timestamp($action->series_started_at, $timezone),
+            'routine' => $action->actionExercises->map(fn (ActionExercise $row): array => [
+                'exercise' => $row->exercise->name,
+                'equipment' => $row->exercise->equipment,
+                'target_sets' => $row->target_sets,
+                'target_reps' => $row->target_reps,
+            ])->all(),
             'occurrences' => $action->occurrences
                 ->sortBy('scheduled_for')
                 ->values()
@@ -138,7 +152,29 @@ final readonly class RecordExport
                     'scheduled_for' => $this->timestamp($occurrence->scheduled_for, $timezone),
                     'fired_at' => $this->timestamp($occurrence->fired_at, $timezone),
                     'outcome' => $occurrence->log === null ? null : $this->outcome($occurrence->log, $timezone),
+                    // Beside the outcome, never inside it: sets are recorded
+                    // before anyone says how the occasion went, and some
+                    // occasions are never logged at all.
+                    'sets' => $occurrence->performedSets
+                        ->map(fn (PerformedSet $set): array => $this->set($set, $timezone))
+                        ->all(),
                 ])->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function set(PerformedSet $set, string $timezone): array
+    {
+        return [
+            'exercise' => $set->exercise->name,
+            'equipment' => $set->exercise->equipment,
+            'set_number' => $set->set_number,
+            'reps' => $set->reps,
+            // Null is body weight, and stays null: zero is a weight.
+            'weight_kg' => $set->weight === null ? null : (float) $set->weight,
+            'recorded_at' => $this->timestamp($set->created_at, $timezone),
         ];
     }
 

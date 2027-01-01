@@ -2,6 +2,8 @@
 
 namespace App\Services\Export;
 
+use Illuminate\Support\Str;
+
 /**
  * The record as prose — the lab notebook you would actually read back.
  *
@@ -47,7 +49,7 @@ final readonly class MarkdownRecordFormatter
         $lines = [
             "# {$loop['title']}",
             '',
-            "{$loop['type']} · {$loop['status']}",
+            implode(' · ', array_filter([$loop['type'], $loop['status'], $loop['workflow']])),
             '',
         ];
 
@@ -176,6 +178,16 @@ final readonly class MarkdownRecordFormatter
         $lines[] = '- **Status:** '.$action['status'];
         $lines[] = '';
 
+        if ($action['routine'] !== []) {
+            $lines[] = '### The routine';
+            $lines[] = '';
+            foreach ($action['routine'] as $row) {
+                $target = $row['target_sets'].' '.Str::plural('set', $row['target_sets'])." of {$row['target_reps']}";
+                $lines = [...$lines, ...$this->bulletWithPrefix('', '', "**{$this->exercise($row)}:** {$target}")];
+            }
+            $lines[] = '';
+        }
+
         if ($action['occurrences'] === []) {
             return $lines;
         }
@@ -187,7 +199,11 @@ final readonly class MarkdownRecordFormatter
             $outcome = $occurrence['outcome'];
 
             if ($outcome === null) {
-                $lines[] = "- {$occurrence['scheduled_for']} — not logged";
+                $lines = [
+                    ...$lines,
+                    "- {$occurrence['scheduled_for']} — not logged",
+                    ...$this->sets($occurrence['sets']),
+                ];
 
                 continue;
             }
@@ -215,11 +231,50 @@ final readonly class MarkdownRecordFormatter
             if (($outcome['context_fields'] ?? null) !== null && $outcome['context_fields'] !== []) {
                 $lines[] = '  - **Also:** '.$this->contextFields($outcome['context_fields']);
             }
+
+            $lines = [...$lines, ...$this->sets($occurrence['sets'])];
         }
 
         $lines[] = '';
 
         return $lines;
+    }
+
+    /**
+     * One line per exercise, in the order each was first picked up, with every
+     * set spelled out. No totals: what it adds up to is not the record's to say.
+     *
+     * @param  array<int, array<string, mixed>>  $sets
+     * @return array<int, string>
+     */
+    private function sets(array $sets): array
+    {
+        $performed = [];
+
+        foreach ($sets as $set) {
+            $performed[$this->exercise($set)][] = $set['weight_kg'] === null
+                ? $set['reps'].' '.Str::plural('rep', $set['reps'])
+                : "{$set['weight_kg']}kg × {$set['reps']}";
+        }
+
+        $lines = [];
+
+        foreach ($performed as $exercise => $each) {
+            $lines = [...$lines, ...$this->bulletWithPrefix('  ', '', "**{$exercise}:** ".implode(' / ', $each))];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * With its equipment, because the same movement with another kind is
+     * another exercise.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function exercise(array $row): string
+    {
+        return $row['equipment'] === null ? $row['exercise'] : "{$row['exercise']} ({$row['equipment']})";
     }
 
     /**

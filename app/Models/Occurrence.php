@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
@@ -93,5 +94,15 @@ class Occurrence extends Model
     public function log(): HasOne
     {
         return $this->hasOne(ActionLog::class);
+    }
+
+    /**
+     * The sets recorded during this occasion, whether or not it was logged.
+     *
+     * @return HasMany<PerformedSet, $this>
+     */
+    public function performedSets(): HasMany
+    {
+        return $this->hasMany(PerformedSet::class);
     }
 }

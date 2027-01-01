@@ -3,14 +3,19 @@
 namespace Tests\Unit\Export;
 
 use App\Models\Action;
+use App\Models\ActionExercise;
+use App\Models\Exercise;
 use App\Models\Intention;
 use App\Models\Note;
+use App\Models\Occurrence;
+use App\Models\PerformedSet;
 use App\Models\Strategy;
 use App\Models\Summary;
 use App\Models\User;
 use App\Services\Export\RecordExport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class RecordExportTest extends TestCase
@@ -27,6 +32,7 @@ class RecordExportTest extends TestCase
         'loops.0.actions.0.occurrences.0.scheduled_for',
         'loops.0.actions.0.occurrences.0.fired_at',
         'loops.0.actions.0.occurrences.0.outcome.logged_at',
+        'loops.0.actions.0.occurrences.0.sets.0.recorded_at',
         'loops.0.notes.0.noted_at',
         'loops.0.reflections.0.window_start',
         'loops.0.reflections.0.window_end',
@@ -289,6 +295,114 @@ class RecordExportTest extends TestCase
         );
     }
 
+    public function test_it_carries_a_gym_loops_routine_in_order(): void
+    {
+        $user = User::factory()->create();
+        $loop = Intention::factory()->for($user)->create(['workflow' => 'gym']);
+        $action = Action::factory()->for($loop, 'intention')->create();
+        // Saved out of order on purpose: the routine's order is `position`.
+        ActionExercise::factory()->for($action)->for($this->exercise('Nordic curl', null, $user))
+            ->create(['position' => 2, 'target_sets' => 4, 'target_reps' => 6]);
+        ActionExercise::factory()->for($action)->for($this->exercise('Barbell Squat', 'barbell'))
+            ->create(['position' => 1, 'target_sets' => 5, 'target_reps' => 10]);
+
+        $record = app(RecordExport::class)->forUser($user);
+
+        $this->assertSame('gym', $record['loops'][0]['workflow']);
+        $this->assertSame([
+            ['exercise' => 'Barbell Squat', 'equipment' => 'barbell', 'target_sets' => 5, 'target_reps' => 10],
+            ['exercise' => 'Nordic curl', 'equipment' => null, 'target_sets' => 4, 'target_reps' => 6],
+        ], $record['loops'][0]['actions'][0]['routine']);
+    }
+
+    /**
+     * Two exercises done turn about come out turn about. A missing weight stays
+     * missing: zero is a weight, and a reader cannot tell the two apart.
+     */
+    public function test_it_carries_every_set_in_the_order_it_was_recorded(): void
+    {
+        $this->travelTo('2026-12-31T21:30:00+00:00');
+        $user = User::factory()->create(['timezone' => 'Australia/Brisbane']);
+        $occurrence = $this->occasionFor($user);
+        $squat = $this->exercise('Barbell Squat', 'barbell');
+        $curl = $this->exercise('Nordic curl', null, $user);
+        $this->recordSet($occurrence, $squat, 1, 10, 62.5);
+        $this->recordSet($occurrence, $curl, 1, 6, null);
+        $this->recordSet($occurrence, $squat, 2, 8, 60);
+
+        $record = app(RecordExport::class)->forUser($user);
+
+        $at = '2027-01-01T07:30:00+10:00';
+        $this->assertSame([
+            ['exercise' => 'Barbell Squat', 'equipment' => 'barbell', 'set_number' => 1, 'reps' => 10, 'weight_kg' => 62.5, 'recorded_at' => $at],
+            ['exercise' => 'Nordic curl', 'equipment' => null, 'set_number' => 1, 'reps' => 6, 'weight_kg' => null, 'recorded_at' => $at],
+            ['exercise' => 'Barbell Squat', 'equipment' => 'barbell', 'set_number' => 2, 'reps' => 8, 'weight_kg' => 60.0, 'recorded_at' => $at],
+        ], $record['loops'][0]['actions'][0]['occurrences'][0]['sets']);
+    }
+
+    /** Sets are ticked off before anyone says how it went, and some never do. */
+    public function test_it_carries_the_sets_of_an_occasion_nobody_logged(): void
+    {
+        $user = User::factory()->create();
+        $this->recordSet($this->occasionFor($user), $this->exercise('Barbell Squat', 'barbell'), 1, 10, 60);
+
+        $record = app(RecordExport::class)->forUser($user);
+        $occurrence = $record['loops'][0]['actions'][0]['occurrences'][0];
+
+        $this->assertNull($occurrence['outcome']);
+        $this->assertSame([10], array_column($occurrence['sets'], 'reps'));
+    }
+
+    /** What was lifted stays in the record after the routine moves on. */
+    public function test_it_carries_sets_of_an_exercise_no_longer_on_the_routine(): void
+    {
+        $user = User::factory()->create();
+        $occurrence = $this->occasionFor($user);
+        $this->recordSet($occurrence, $this->exercise('Barbell Squat', 'barbell'), 1, 10, 60);
+        $occurrence->action->update(['status' => Action::STATUS_ARCHIVED]);
+
+        $record = app(RecordExport::class)->forUser($user);
+        $action = $record['loops'][0]['actions'][0];
+
+        $this->assertSame([], $action['routine']);
+        $this->assertSame(['Barbell Squat'], array_column($action['occurrences'][0]['sets'], 'exercise'));
+    }
+
+    /** The catalogue is shared, so the same exercise carries other people's sets. */
+    public function test_another_persons_sets_on_the_same_exercise_never_appear(): void
+    {
+        $squat = $this->exercise('Barbell Squat', 'barbell');
+        $mine = User::factory()->create();
+        $this->recordSet($this->occasionFor($mine), $squat, 1, 10, 60);
+        $this->recordSet($this->occasionFor(User::factory()->create()), $squat, 1, 3, 140);
+
+        $record = app(RecordExport::class)->forUser($mine);
+
+        $this->assertSame([10], array_column($record['loops'][0]['actions'][0]['occurrences'][0]['sets'], 'reps'));
+    }
+
+    public function test_a_loop_outside_the_gym_has_an_empty_routine_and_no_sets(): void
+    {
+        $user = User::factory()->create();
+        $this->occasionFor($user);
+
+        $record = app(RecordExport::class)->forUser($user);
+
+        $this->assertNull($record['loops'][0]['workflow']);
+        $this->assertSame([], $record['loops'][0]['actions'][0]['routine']);
+        $this->assertSame([], $record['loops'][0]['actions'][0]['occurrences'][0]['sets']);
+    }
+
+    public function test_a_long_training_history_costs_no_more_queries_than_a_short_one(): void
+    {
+        $short = User::factory()->create();
+        $this->trainingHistory($short, 1);
+        $long = User::factory()->create();
+        $this->trainingHistory($long, 4);
+
+        $this->assertSame($this->queriesToExport($short), $this->queriesToExport($long));
+    }
+
     public function test_an_empty_account_produces_a_valid_document(): void
     {
         $user = User::factory()->create();
@@ -298,6 +412,57 @@ class RecordExportTest extends TestCase
         $this->assertSame([], $record['loops']);
         $this->assertSame($user->email, $record['user']['email']);
         $this->assertNotEmpty($record['exported_at']);
+    }
+
+    private function exercise(string $name, ?string $equipment, ?User $owner = null): Exercise
+    {
+        return Exercise::factory()->create([
+            'name' => $name,
+            'equipment' => $equipment,
+            'user_id' => $owner?->id,
+        ]);
+    }
+
+    /** One occasion of one action, and no others. */
+    private function occasionFor(User $user): Occurrence
+    {
+        $loop = Intention::factory()->for($user)->create();
+        $action = Action::factory()->for($loop, 'intention')->create();
+        $action->occurrences()->delete();
+
+        return $action->occurrences()->create(['scheduled_for' => now()->subHour()]);
+    }
+
+    private function recordSet(Occurrence $occurrence, Exercise $exercise, int $number, int $reps, ?float $weight): void
+    {
+        PerformedSet::factory()->for($occurrence)->for($exercise)->create([
+            'set_number' => $number,
+            'reps' => $reps,
+            'weight' => $weight,
+        ]);
+    }
+
+    /** That many occasions, each with that many exercises on the routine and done. */
+    private function trainingHistory(User $user, int $size): void
+    {
+        foreach (range(1, $size) as $ignored) {
+            $occurrence = $this->occasionFor($user);
+            foreach (range(1, $size) as $position) {
+                $exercise = $this->exercise("Movement {$position}", 'barbell');
+                ActionExercise::factory()->for($occurrence->action)->for($exercise)->create(['position' => $position]);
+                $this->recordSet($occurrence, $exercise, 1, 10, 60);
+            }
+        }
+    }
+
+    private function queriesToExport(User $user): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        app(RecordExport::class)->forUser($user);
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
     }
 
     /** One of everything that carries a time, all of them now. */
@@ -310,13 +475,14 @@ class RecordExportTest extends TestCase
             'series_started_at' => now(),
         ]);
         $action->occurrences()->delete();
-        $action->occurrences()->create(['scheduled_for' => now(), 'fired_at' => now()])
-            ->log()->create([
-                'user_id' => $user->id,
-                'action_id' => $action->id,
-                'outcome' => 'completed',
-                'logged_at' => now(),
-            ]);
+        $occurrence = $action->occurrences()->create(['scheduled_for' => now(), 'fired_at' => now()]);
+        $occurrence->log()->create([
+            'user_id' => $user->id,
+            'action_id' => $action->id,
+            'outcome' => 'completed',
+            'logged_at' => now(),
+        ]);
+        PerformedSet::factory()->for($occurrence)->create();
         Note::factory()->for($loop, 'intention')->create(['noted_at' => now()]);
         $loop->summaries()->create([
             'user_id' => $user->id,

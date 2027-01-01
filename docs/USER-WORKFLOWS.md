@@ -11,7 +11,7 @@ it covers is included here.
 **Expected results come from reading the code.** The Result column says what happened when each one was
 walked in Chrome on 2026-12-31 against the local site. Every gap it found was fixed after that run, except
 G8, which is finished apart from a part that is not committed yet. G34 was found later, by reading the code,
-and is open.
+and is fixed.
 
 ## How to read it
 
@@ -97,7 +97,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day, G9 fixed and covered by a test. G8 waits for the uncommitted part |
 | R2 | Read one loop's record | Ready | Partial, G8. Fixed and covered by a test |
 | R3 | Keep a note | Ready | Pass. G14 fixed and rechecked |
-| R4 | Export everything | Ready | Pass. G19, G33. Both fixed and rechecked. Both formats fetched in the page, not saved as files |
+| R4 | Export everything | Ready | Pass. G19, G33. Both fixed and rechecked. G34, fixed since. Both formats fetched in the page, not saved as files |
 
 ### H. Reminders and inbox
 
@@ -200,7 +200,7 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G22** | **Fixed:** any form sent too often stays open and says how many seconds to wait. The 6th quick login shows a bare "429 Too Many Requests" with no guidance | `FortifyServiceProvider.php` | A4 |
 | **G12** | **Fixed:** the filter is gone. "Completed" is a filter on Loops, but neither the app nor Claude can set it | `loops/index.tsx:25` | C3 |
 | **G13** | **Fixed:** a search in the routine picker ends with a way to add your own. People cannot add their own exercises. The catalogue supports it and nothing writes one | `Exercise.php:66` | K2 |
-| **G34** | The export leaves out gym routines and recorded sets, so it is not the whole record it says it is. Found while designing G13 | `RecordExport.php` | R4 |
+| **G34** | **Fixed**, covered by tests only: the export carries each action's routine, and each occasion's sets whether or not it was logged. The export leaves out gym routines and recorded sets, so it is not the whole record it says it is. Found while designing G13 | `RecordExport.php` | R4 |
 
 ### Wording and display
 
@@ -496,8 +496,7 @@ IDs here start with R, so they do not clash with the gaps above.
 
 ### R4. Export everything
 - **Steps:** **Settings → Your record → Download as JSON**, then **Download as Markdown**.
-- **Expect:** two files named `patyourself-{date}`. Both hold every loop, version, outcome, reason and note.
-- **Watch:** G34.
+- **Expect:** two files named `patyourself-{date}`. Both hold every loop, version, outcome, reason and note. For a gym loop, both also hold each action's routine and every set recorded, even on an occasion nobody logged.
 
 ---
 
