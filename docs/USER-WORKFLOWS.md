@@ -226,10 +226,10 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G23** | **Fixed** for password reset. Sign-up still tells, because it has to refuse an address that is taken. Forgot password says "We can't find a user with that email address.", which reveals who has an account | Fortify default text | A6 |
 | **G30** | **Fixed:** the link opens a page that names the occasion, and its button records the outcome. Email links record the outcome as soon as they are opened. Mail scanners that open links could record one by themselves. **A risk from the design; not seen happening** | `QuickLogController.php` | H5 |
 
-**Small things:** Blob "put together a axe" and "a planks". The arrow on a gym action sits on its own line
-above the name. After a log, the latest passed row says "Tap to record" instead of "Still open". A
-finished one-off keeps a row with no schedule line. The page heading stays "Blob" after a rename.
-Intervention stages are lowercase in the next-experiment form.
+**Small things, all fixed and rechecked in Chrome on 2027-01-01:** Blob "put together a axe" and "a planks". The arrow on a gym action sat on
+its own line above the name. After a log, the latest passed row said "Tap to record" instead of "Still open".
+A finished one-off kept a row with no schedule line; it now says "was on 31 Dec at 07:30". The Companion page
+heading stayed "Blob" after a rename. Intervention stages were lowercase in the next-experiment form.
 
 ---
 
