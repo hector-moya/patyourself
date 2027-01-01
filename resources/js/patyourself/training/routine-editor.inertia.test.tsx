@@ -107,7 +107,7 @@ it('offers the one that is already there, and uses it with the sets typed', asyn
         await screen.findByRole('button', {
             name: 'Use Nordic Curl · body only',
         }),
-    ).toBeInTheDocument();
+    ).toHaveClass('py-btn--wrap');
     expect(
         screen.getByText('That one is already in the catalogue.'),
     ).toBeInTheDocument();

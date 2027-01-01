@@ -169,6 +169,7 @@
 .py-btn--md{height:44px;padding:0 18px;font-size:var(--text-base);}
 .py-btn--sm{height:34px;padding:0 13px;font-size:var(--text-sm);border-radius:var(--radius-xs);}
 .py-btn--full{width:100%;}
+.py-btn--wrap{height:auto;min-height:34px;max-width:100%;padding-block:6px;white-space:normal;overflow-wrap:anywhere;text-align:left;}
 .py-btn:active{transform:scale(0.98);}
 .py-btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--focus);}
 

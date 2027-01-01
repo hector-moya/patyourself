@@ -783,6 +783,17 @@ describe('RoutineEditor', () => {
             ).toBeInTheDocument();
         });
 
+        /** It quotes what was typed, and a long name ran off a phone's screen. */
+        it('wraps the offer instead of letting a long name run off the screen', () => {
+            searchResponse = { exercises: [], equipment: EQUIPMENT };
+            render(<RoutineEditor actionId={7} rows={[]} />);
+            searchFor('a movement with a rather long name');
+
+            expect(
+                screen.getByRole('button', { name: /as your own/ }),
+            ).toHaveClass('py-btn', 'py-btn--wrap');
+        });
+
         /** "curl" finds plenty, and none of them is the one that is missing. */
         it('is offered under the matches too', () => {
             searchResponse = {

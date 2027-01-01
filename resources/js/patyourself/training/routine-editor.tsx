@@ -419,6 +419,7 @@ function AddExercise({ actionId }: { actionId: number }) {
                         type="button"
                         variant="ghost"
                         size="sm"
+                        wrap
                         onClick={() =>
                             openAndFocus(() => {
                                 choose(null);
@@ -560,6 +561,7 @@ function ExistingOffer({
             type="button"
             variant="secondary"
             size="sm"
+            wrap
             onClick={() => onUse(existing)}
         >
             Use {existing.name}

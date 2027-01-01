@@ -98,6 +98,7 @@ export function Button({
     iconRight,
     children,
     full,
+    wrap,
     onClick,
     disabled,
     type = 'button',
@@ -109,12 +110,15 @@ export function Button({
     iconRight?: string;
     children?: ReactNode;
     full?: boolean;
+    /** For a label that quotes what somebody typed. Without it a long one runs
+     *  off a phone and drags the page sideways. */
+    wrap?: boolean;
     onClick?: () => void;
     disabled?: boolean;
     type?: 'button' | 'submit';
     'aria-label'?: string;
 }) {
-    const cls = `py-btn py-btn--${variant} py-btn--${size}${full ? ' py-btn--full' : ''}`;
+    const cls = `py-btn py-btn--${variant} py-btn--${size}${full ? ' py-btn--full' : ''}${wrap ? ' py-btn--wrap' : ''}`;
 
     return (
         <button
