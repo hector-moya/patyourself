@@ -81,6 +81,23 @@ describe('SettingsLayout', () => {
         expect(screen.getByText('Profile form')).toBeInTheDocument();
     });
 
+    /**
+     * The starter kit's Log out lived in a user menu inside AppLayout. Once
+     * every screen moved to CoachLayout nothing rendered that menu, and a
+     * signed-in person had no way to sign out at all.
+     */
+    it('offers a way to log out', () => {
+        render(
+            <SettingsLayout>
+                <p>Profile form</p>
+            </SettingsLayout>,
+        );
+
+        const logoutButton = screen.getByRole('button', { name: 'Log out' });
+
+        expect(logoutButton).toHaveAttribute('data-test', 'logout-button');
+    });
+
     it('marks the section being viewed', () => {
         page.url = '/settings/notifications';
 
