@@ -226,6 +226,28 @@ describe('cadenceLabel', () => {
     });
 
     /**
+     * The New loop form's placeholder is "After I pour my coffee", and the MCP
+     * tool asks Claude for "after serving the first plate" — so the phrase
+     * usually brings its own connective, and adding another doubled it.
+     */
+    it.each([
+        ['After I pour my coffee', 'after I pour my coffee'],
+        ['after serving the first plate', 'after serving the first plate'],
+        ['When the kettle boils', 'when the kettle boils'],
+        ['Afternoon tea', 'after Afternoon tea'],
+    ])('does not double the connective in "%s"', (anchor, expected) => {
+        expect(
+            cadenceLabel({
+                schedule_kind: 'anchored',
+                anchor,
+                recurrence: null,
+                next_occurrence_at: null,
+                starts_at: null,
+            }),
+        ).toBe(expected);
+    });
+
+    /**
      * Retire an action, start a revision with no revised action, and
      * StartExperiment writes `metadata: []` — a cue-anchored kind with no
      * phrase behind it. There is nothing to say, so the line is omitted.

@@ -40,7 +40,7 @@ type CadenceSource = Pick<
  */
 export function cadenceLabel(action: CadenceSource): string | null {
     if (action.schedule_kind === 'anchored') {
-        return action.anchor === null ? null : `after ${action.anchor}`;
+        return action.anchor === null ? null : anchorPhrase(action.anchor);
     }
 
     // A series that has not begun has materialised no occasions, so
@@ -107,6 +107,27 @@ export function currentCadenceLabel(
     activeAction: ActiveActionData | null,
 ): string | null {
     return activeAction === null ? null : cadenceLabel(activeAction);
+}
+
+/**
+ * The anchor as a phrase that reads after an action's title.
+ *
+ * People — and Claude, whose tool asks for "after serving the first plate" —
+ * usually write the anchor with its own connective, and the New loop form's
+ * placeholder is "After I pour my coffee". Prefixing "after" to those gave
+ * "after After I pour my coffee". The connective is added only when the
+ * phrase does not already open with one.
+ */
+function anchorPhrase(anchor: string): string {
+    const trimmed = anchor.trim();
+
+    if (
+        /^(after|before|when|whenever|once|as soon as|while)\b/i.test(trimmed)
+    ) {
+        return trimmed.charAt(0).toLowerCase() + trimmed.slice(1);
+    }
+
+    return `after ${trimmed}`;
 }
 
 function formatTime(iso: string): string {
