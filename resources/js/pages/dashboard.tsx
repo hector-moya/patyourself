@@ -307,11 +307,10 @@ function Timeline({
     const rows = occasions.flatMap((occasion, index) => {
         const key = keyOf(occasion);
         const isOpen = openKey === key && occasion.outcome === null;
-        // An hour that has passed unanswered, and is not the one being asked.
-        const isPast =
-            occasion.outcome === null &&
-            occasion.due === 'due_now' &&
-            key !== dueKey;
+        // An hour that has passed unanswered. The one being asked is no
+        // exception: it opens with the page, but once another row has been
+        // opened or logged it sits closed like the rest.
+        const isPast = occasion.outcome === null && occasion.due === 'due_now';
 
         const slot = (
             <li

@@ -208,6 +208,49 @@ describe('Dashboard', () => {
     });
 
     /**
+     * Logging the open one makes the hour before it the nearest unanswered
+     * one, but nothing opens by itself. Closed, it has passed like any other.
+     */
+    it('still says an hour has passed once the one after it is logged', () => {
+        const breakfast = occasion({
+            action_id: 5,
+            occurrence_id: 40,
+            title: 'Breakfast pause',
+            scheduled_for: '2026-08-27T07:00:00+00:00',
+        });
+        const props = {
+            today: '2026-08-27',
+            now: '2026-08-27T12:41:00+00:00',
+            ready_for_verdict: [],
+            companion: noCompanion(),
+        };
+
+        const { rerender } = render(
+            <Dashboard {...props} occasions={[breakfast, occasion()]} />,
+        );
+        rerender(
+            <Dashboard
+                {...props}
+                occasions={[breakfast, occasion({ outcome: 'completed' })]}
+            />,
+        );
+
+        const row = screen.getByTestId('occasion-5');
+
+        expect(row).toHaveTextContent('Still open · tap to record');
+        expect(row).toHaveClass('is-past');
+    });
+
+    it('asks without calling it passed for an hour still ahead', () => {
+        renderDashboard({ occasions: [occasion({ due: 'upcoming' })] });
+
+        const row = screen.getByTestId('occasion-7');
+
+        expect(row).toHaveTextContent('Tap to record');
+        expect(row).not.toHaveClass('is-past');
+    });
+
+    /**
      * The rule is what makes the rail a day rather than a list: it says where
      * you are in it. It falls between the hour just gone and the next one due.
      */
