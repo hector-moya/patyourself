@@ -32,7 +32,7 @@ class ProgressController extends Controller
     {
         $loops = $request->user()->intentions()
             ->active()
-            ->with(['activeStrategy', 'latestSummary', 'actionLogs'])
+            ->with(['activeStrategy', 'latestSummary', 'actionLogs', 'user'])
             ->latest()
             ->get()
             ->map(fn (Intention $loop): array => $this->card($loop, $progress))

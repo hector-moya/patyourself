@@ -56,8 +56,25 @@ final class LoopProgress
             'completion_rate' => $decided === 0 ? null : (int) round($completed / $decided * 100),
             'totals' => ['completed' => $completed, 'failed' => $failed, 'skipped' => $skipped],
             'recent' => $this->strip($logs),
-            'last_logged_at' => $logs->max('logged_at')?->toIso8601String(),
+            'last_logged_at' => $this->lastLoggedAt($loop, $logs),
         ];
+    }
+
+    /**
+     * When the newest log was written, in the owner's own timezone.
+     *
+     * The record page reads the calendar day straight off this string
+     * (`formatOccasionDay`), trusting the server to have localised it. Sent in
+     * UTC, a Brisbane morning read as the previous day. Same instant either
+     * way — only the offset changes — so the MCP tool reading it is unaffected.
+     *
+     * @param  Collection<int, ActionLog>  $logs
+     */
+    private function lastLoggedAt(Intention $loop, Collection $logs): ?string
+    {
+        $timezone = $loop->user?->timezone ?? (string) config('app.timezone');
+
+        return $logs->max('logged_at')?->copy()->timezone($timezone)->toIso8601String();
     }
 
     /**
@@ -121,7 +138,7 @@ final class LoopProgress
             // revision, so the marks and the rate beside them would be
             // counting different things.
             'recent' => $this->strip($logs),
-            'last_logged_at' => $logs->max('logged_at')?->toIso8601String(),
+            'last_logged_at' => $this->lastLoggedAt($loop, $logs),
         ];
     }
 

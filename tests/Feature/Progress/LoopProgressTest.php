@@ -6,8 +6,10 @@ use App\Models\Action;
 use App\Models\ActionLog;
 use App\Models\Intention;
 use App\Models\Strategy;
+use App\Models\User;
 use App\Services\Progress\LoopProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class LoopProgressTest extends TestCase
@@ -129,9 +131,34 @@ class LoopProgressTest extends TestCase
         ActionLog::factory()->for($action)->completed()->create(['logged_at' => now()->subDays(2)]);
         $latest = ActionLog::factory()->for($action)->completed()->create(['logged_at' => now()->subHour()]);
 
+        $this->assertTrue(
+            $latest->logged_at->equalTo(Carbon::parse($this->report($loop)['last_logged_at'])),
+        );
+    }
+
+    /**
+     * The record page formats this with `formatOccasionDay`, which reads the
+     * date straight off the string on the promise that the server already
+     * localised it. Sent in UTC, a Brisbane morning log read as the previous
+     * day: "last recorded Mon 23 Nov" above occasions dated Tue 24 Nov (found
+     * in UAT 5.7).
+     */
+    public function test_last_logged_at_is_in_the_owners_timezone(): void
+    {
+        $user = User::factory()->create(['timezone' => 'Australia/Brisbane']);
+        $loop = Intention::factory()->for($user)->create(['status' => Intention::STATUS_ACTIVE]);
+        $strategy = Strategy::factory()->initial()->for($loop)->create();
+        $action = Action::factory()->for($loop)->for($strategy)->create();
+        ActionLog::factory()->for($action)->completed()->create([
+            'logged_at' => Carbon::parse('2026-11-23 22:58:00', 'UTC'),
+        ]);
+
+        $this->assertSame('2026-11-24T08:58:00+10:00', $this->report($loop)['last_logged_at']);
+
+        $loop->load('activeStrategy');
         $this->assertSame(
-            $latest->logged_at->toIso8601String(),
-            $this->report($loop)['last_logged_at'],
+            '2026-11-24T08:58:00+10:00',
+            app(LoopProgress::class)->forCurrentVersion($loop)['last_logged_at'],
         );
     }
 
