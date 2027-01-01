@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import { edit as editClaude } from '@/routes/claude';
 
@@ -20,11 +20,25 @@ const CAPABILITIES = [
  */
 export default function Claude() {
     const serverUrl = `${window.location.origin}/mcp`;
-    const [copied, setCopied] = useState(false);
+    const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>(
+        'idle',
+    );
+    const urlInput = useRef<HTMLInputElement>(null);
 
+    /**
+     * The clipboard can refuse — permissions, an unfocused window, an insecure
+     * origin. Then the address is selected instead, so a keyboard copy still
+     * works, and the person is told rather than left with a button that did
+     * nothing.
+     */
     const copy = async () => {
-        await navigator.clipboard.writeText(serverUrl);
-        setCopied(true);
+        try {
+            await navigator.clipboard.writeText(serverUrl);
+            setCopyState('copied');
+        } catch {
+            urlInput.current?.select();
+            setCopyState('failed');
+        }
     };
 
     return (
@@ -54,6 +68,7 @@ export default function Claude() {
                     <div className="flex gap-2">
                         <input
                             id="mcp-url"
+                            ref={urlInput}
                             readOnly
                             value={serverUrl}
                             onFocus={(event) => event.target.select()}
@@ -64,9 +79,18 @@ export default function Claude() {
                             onClick={copy}
                             className="inline-flex shrink-0 items-center rounded-md border border-border px-4 py-2 text-sm text-foreground transition-colors hover:bg-muted"
                         >
-                            {copied ? 'Copied' : 'Copy'}
+                            {copyState === 'copied' ? 'Copied' : 'Copy'}
                         </button>
                     </div>
+                    {copyState === 'failed' && (
+                        <p
+                            role="status"
+                            className="text-sm text-muted-foreground"
+                        >
+                            Your browser blocked copying. The address is
+                            selected — copy it with ⌘C or Ctrl+C.
+                        </p>
+                    )}
                 </div>
 
                 <section className="space-y-2">

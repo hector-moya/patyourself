@@ -34,6 +34,26 @@ describe('Claude connector settings', () => {
         ).toBeInTheDocument();
     });
 
+    it('says so and selects the URL when the clipboard refuses', async () => {
+        const user = userEvent.setup();
+        vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+            new DOMException('Document is not focused.', 'NotAllowedError'),
+        );
+
+        render(<Claude />);
+        await user.click(screen.getByRole('button', { name: 'Copy' }));
+
+        expect(screen.getByRole('status')).toHaveTextContent(
+            /browser blocked copying/i,
+        );
+        expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull();
+
+        const input = screen.getByLabelText('Server URL') as HTMLInputElement;
+
+        expect(input.selectionStart).toBe(0);
+        expect(input.selectionEnd).toBe(input.value.length);
+    });
+
     it('says the connector is optional', () => {
         render(<Claude />);
 
