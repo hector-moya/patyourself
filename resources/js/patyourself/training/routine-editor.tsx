@@ -25,8 +25,11 @@ import { useState } from 'react';
 import { Button } from '@/patyourself/primitives';
 import type { WorkflowConfigProps, WorkflowConfigRow } from '@/patyourself/workflows';
 import routine from '@/routes/actions/exercises';
+import ownExercise from '@/routes/actions/exercises/own';
 import catalogue from '@/routes/training/exercises';
 import { show as showProgression } from '@/routes/training/progression';
+
+import { OwnExerciseFields, sentenceCase } from './own-exercise';
 
 /** One row of `ExerciseCatalogueController::index`'s JSON. */
 interface CatalogueMatch {
@@ -34,11 +37,21 @@ interface CatalogueMatch {
     name: string;
     category: string | null;
     equipment: string | null;
+    is_own: boolean;
 }
 
 interface CatalogueResponse {
     exercises: CatalogueMatch[];
+    /** What an exercise of the person's own can be given. */
+    equipment: string[];
 }
+
+interface Targets {
+    sets: string;
+    reps: string;
+}
+
+const DEFAULT_TARGETS: Targets = { sets: '3', reps: '10' };
 
 const FIELD_CLASS =
     'w-full rounded-md border border-border bg-background px-3 py-2 text-sm';
@@ -275,13 +288,23 @@ function RoutineRow({
  * The catalogue is 876 imported rows plus the user's own additions, so the
  * picker queries `training.exercises.index` rather than holding the list —
  * `useHttp` because that is a standalone JSON request, not a page visit.
+ *
+ * A search also offers to add the movement as the person's own. Under matches
+ * as well as without any: "curl" finds plenty, and none of them has to be the
+ * one that is missing. If it is there after all, the server hands it back and
+ * one press uses that one, with the sets and reps already written.
  */
 function AddExercise({ actionId }: { actionId: number }) {
     const [term, setTerm] = useState('');
+    const [searched, setSearched] = useState('');
     const [chosen, setChosen] = useState<CatalogueMatch | null>(null);
+    const [addingOwn, setAddingOwn] = useState(false);
+    const [existing, setExisting] = useState<CatalogueMatch | null>(null);
+    const [targets, setTargets] = useState(DEFAULT_TARGETS);
 
     const search = useHttp<Record<string, never>, CatalogueResponse>();
     const matches = search.response?.exercises ?? [];
+    const answered = search.wasSuccessful && searched !== '';
 
     function runSearch() {
         const trimmed = term.trim();
@@ -290,8 +313,22 @@ function AddExercise({ actionId }: { actionId: number }) {
             return;
         }
 
-        setChosen(null);
+        choose(null);
+        setSearched(trimmed);
         search.get(catalogue.index.url({ query: { q: trimmed } }));
+    }
+
+    function choose(match: CatalogueMatch | null) {
+        setChosen(match);
+        setAddingOwn(false);
+        setExisting(null);
+    }
+
+    function finish() {
+        choose(null);
+        setTerm('');
+        setSearched('');
+        setTargets(DEFAULT_TARGETS);
     }
 
     return (
@@ -334,7 +371,7 @@ function AddExercise({ actionId }: { actionId: number }) {
                     </div>
                 </div>
 
-                {search.wasSuccessful && matches.length === 0 && (
+                {answered && matches.length === 0 && (
                     <p className="text-sm text-muted-foreground">
                         Nothing in the catalogue matches that.
                     </p>
@@ -346,7 +383,7 @@ function AddExercise({ actionId }: { actionId: number }) {
                             <li key={match.id}>
                                 <button
                                     type="button"
-                                    onClick={() => setChosen(match)}
+                                    onClick={() => choose(match)}
                                     aria-pressed={chosen?.id === match.id}
                                     className="w-full rounded-md border border-border px-2 py-1 text-left text-sm hover:bg-accent/40 aria-pressed:border-foreground/30 aria-pressed:bg-accent/40"
                                 >
@@ -357,20 +394,92 @@ function AddExercise({ actionId }: { actionId: number }) {
                                             {match.equipment}
                                         </span>
                                     )}
+                                    {match.is_own && (
+                                        <span className="text-muted-foreground">
+                                            {' · '}yours
+                                        </span>
+                                    )}
                                 </button>
                             </li>
                         ))}
                     </ul>
                 )}
 
+                {answered && !addingOwn && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                            choose(null);
+                            setAddingOwn(true);
+                        }}
+                    >
+                        + Add “{searched}” as your own
+                    </Button>
+                )}
+
+                {addingOwn && (
+                    <Form
+                        {...ownExercise.store.form(actionId)}
+                        options={{ preserveScroll: true }}
+                        onStart={() => setExisting(null)}
+                        onFlash={(flash) =>
+                            setExisting(
+                                (flash.existing_exercise as
+                                    | CatalogueMatch
+                                    | undefined) ?? null,
+                            )
+                        }
+                        onSuccess={finish}
+                        className="space-y-3"
+                        data-testid="routine-own-form"
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <OwnExerciseFields
+                                    idPrefix={`routine-own-${actionId}`}
+                                    name={sentenceCase(searched)}
+                                    equipment={null}
+                                    options={search.response?.equipment ?? []}
+                                    errors={errors}
+                                />
+
+                                {existing !== null && (
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() => choose(existing)}
+                                    >
+                                        Use {existing.name}
+                                        {existing.equipment !== null &&
+                                            ` · ${existing.equipment}`}
+                                    </Button>
+                                )}
+
+                                <TargetFields
+                                    actionId={actionId}
+                                    targets={targets}
+                                    onChange={setTargets}
+                                    error={
+                                        errors.target_sets ?? errors.target_reps
+                                    }
+                                />
+
+                                <Button type="submit" disabled={processing}>
+                                    Add to the routine
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                )}
+
                 {chosen !== null && (
                     <Form
                         {...routine.store.form(actionId)}
                         options={{ preserveScroll: true }}
-                        onSuccess={() => {
-                            setChosen(null);
-                            setTerm('');
-                        }}
+                        onSuccess={finish}
                         className="space-y-3"
                         data-testid="routine-add-form"
                     >
@@ -382,60 +491,32 @@ function AddExercise({ actionId }: { actionId: number }) {
                                     value={chosen.id}
                                 />
 
-                                <p className="text-sm text-foreground">
+                                <p className="flex items-baseline justify-between gap-3 text-sm text-foreground">
                                     {chosen.name}
+                                    {/* The only way to one that is on no
+                                     *  routine: every other link to an
+                                     *  exercise starts from a routine or a
+                                     *  session. */}
+                                    {chosen.is_own && (
+                                        <Link
+                                            href={showProgression(chosen.id)}
+                                            className="text-muted-foreground underline underline-offset-4"
+                                        >
+                                            Edit
+                                        </Link>
+                                    )}
                                 </p>
 
-                                <div className="flex gap-3">
-                                    <div className="space-y-1">
-                                        <label
-                                            htmlFor={`routine-sets-${actionId}`}
-                                            className="ds-label"
-                                        >
-                                            Sets
-                                        </label>
-                                        <input
-                                            id={`routine-sets-${actionId}`}
-                                            name="target_sets"
-                                            type="number"
-                                            min={1}
-                                            defaultValue={3}
-                                            inputMode="numeric"
-                                            className="w-20 rounded-md border border-border bg-background px-3 py-2 text-sm"
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        {/* A single number, not a range: v1
-                                         *  says "10", not "8-12" — see
-                                         *  ActionExercise for why that is
-                                         *  chosen rather than overlooked. */}
-                                        <label
-                                            htmlFor={`routine-reps-${actionId}`}
-                                            className="ds-label"
-                                        >
-                                            Reps
-                                        </label>
-                                        <input
-                                            id={`routine-reps-${actionId}`}
-                                            name="target_reps"
-                                            type="number"
-                                            min={1}
-                                            defaultValue={10}
-                                            inputMode="numeric"
-                                            className="w-20 rounded-md border border-border bg-background px-3 py-2 text-sm"
-                                        />
-                                    </div>
-                                </div>
-
-                                {(errors.exercise_id ??
-                                    errors.target_sets ??
-                                    errors.target_reps) && (
-                                    <p className="text-sm text-destructive">
-                                        {errors.exercise_id ??
-                                            errors.target_sets ??
-                                            errors.target_reps}
-                                    </p>
-                                )}
+                                <TargetFields
+                                    actionId={actionId}
+                                    targets={targets}
+                                    onChange={setTargets}
+                                    error={
+                                        errors.exercise_id ??
+                                        errors.target_sets ??
+                                        errors.target_reps
+                                    }
+                                />
 
                                 <Button type="submit" disabled={processing}>
                                     Add to the routine
@@ -446,5 +527,73 @@ function AddExercise({ actionId }: { actionId: number }) {
                 )}
             </div>
         </details>
+    );
+}
+
+/**
+ * How many sets and reps the exercise is for. Shared by both ways of adding
+ * one, and held above them, so going from one to the other loses nothing.
+ */
+function TargetFields({
+    actionId,
+    targets,
+    onChange,
+    error,
+}: {
+    actionId: number;
+    targets: Targets;
+    onChange: (targets: Targets) => void;
+    error: string | undefined;
+}) {
+    return (
+        <>
+            <div className="flex gap-3">
+                <div className="space-y-1">
+                    <label
+                        htmlFor={`routine-sets-${actionId}`}
+                        className="ds-label"
+                    >
+                        Sets
+                    </label>
+                    <input
+                        id={`routine-sets-${actionId}`}
+                        name="target_sets"
+                        type="number"
+                        min={1}
+                        value={targets.sets}
+                        onChange={(event) =>
+                            onChange({ ...targets, sets: event.target.value })
+                        }
+                        inputMode="numeric"
+                        className="w-20 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                    />
+                </div>
+                <div className="space-y-1">
+                    {/* A single number, not a range: v1 says "10", not
+                     *  "8-12" — see ActionExercise for why that is chosen
+                     *  rather than overlooked. */}
+                    <label
+                        htmlFor={`routine-reps-${actionId}`}
+                        className="ds-label"
+                    >
+                        Reps
+                    </label>
+                    <input
+                        id={`routine-reps-${actionId}`}
+                        name="target_reps"
+                        type="number"
+                        min={1}
+                        value={targets.reps}
+                        onChange={(event) =>
+                            onChange({ ...targets, reps: event.target.value })
+                        }
+                        inputMode="numeric"
+                        className="w-20 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                    />
+                </div>
+            </div>
+
+            {error && <p className="text-sm text-destructive">{error}</p>}
+        </>
     );
 }

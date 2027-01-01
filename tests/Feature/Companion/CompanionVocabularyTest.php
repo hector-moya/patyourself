@@ -140,6 +140,7 @@ class CompanionVocabularyTest extends TestCase
             $root.'/resources/js/pages/training/progression.tsx',
             $root.'/resources/js/pages/training/session.tsx',
             $root.'/resources/js/patyourself/training/gym-record.tsx',
+            $root.'/resources/js/patyourself/training/own-exercise.tsx',
             $root.'/resources/js/patyourself/training/set-grid.tsx',
             // The two setup surfaces. The routine editor especially: it is
             // where a person writes the targets every other gym screen quotes

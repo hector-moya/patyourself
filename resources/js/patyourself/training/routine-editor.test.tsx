@@ -18,7 +18,12 @@ const finishers: (() => void)[] = [];
 
 /** What the stubbed catalogue search will answer with, and what it was asked. */
 const searches: string[] = [];
-let searchResponse: { exercises: unknown[] } | null = null;
+let searchResponse: { exercises: unknown[]; equipment?: string[] } | null =
+    null;
+
+/** What the server flashes back, and the field errors it sends, on a submit. */
+let flashed: Record<string, unknown> | null = null;
+let fieldErrors: Record<string, string> = {};
 
 /**
  * `Form`, `router` and `useHttp` are all stood in for so this renders without
@@ -60,7 +65,9 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
             action?: string;
             method?: string;
             options?: unknown;
+            onStart?: () => void;
             onSuccess?: () => void;
+            onFlash?: (flash: Record<string, unknown>) => void;
             children:
                 | ((props: {
                       processing: boolean;
@@ -69,7 +76,8 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
                 | React.ReactNode;
             [key: string]: unknown;
         }) => {
-            const { action, method, children } = props;
+            const { action, method, children, onStart, onFlash, onSuccess } =
+                props;
 
             // Everything else rides through to the DOM, minus Inertia's own
             // props — `options` and `onSuccess` are not form attributes and
@@ -85,6 +93,8 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
                             'children',
                             'options',
                             'onSuccess',
+                            'onFlash',
+                            'onStart',
                         ].includes(key),
                 ),
             );
@@ -105,11 +115,23 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
                                 ).map(([key, value]) => [key, String(value)]),
                             ),
                         });
+
+                        // Inertia's own order: start, the flash, then success
+                        // only when no field was refused.
+                        onStart?.();
+
+                        if (flashed !== null) {
+                            onFlash?.(flashed);
+                        }
+
+                        if (Object.keys(fieldErrors).length === 0) {
+                            onSuccess?.();
+                        }
                     }}
                     {...rest}
                 >
                     {typeof children === 'function'
-                        ? children({ processing: false, errors: {} })
+                        ? children({ processing: false, errors: fieldErrors })
                         : children}
                 </form>
             );
@@ -159,6 +181,8 @@ describe('RoutineEditor', () => {
         finishers.length = 0;
         searches.length = 0;
         searchResponse = null;
+        flashed = null;
+        fieldErrors = {};
     });
 
     /**
@@ -736,5 +760,230 @@ describe('RoutineEditor', () => {
         expect(
             within(barbellRowRow).queryByLabelText(/sets/i),
         ).not.toBeInTheDocument();
+    });
+
+    describe('an exercise of your own', () => {
+        const EQUIPMENT = ['barbell', 'body only'];
+
+        function searchFor(term: string) {
+            fireEvent.change(screen.getByLabelText('Search the catalogue'), {
+                target: { value: term },
+            });
+            fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+        }
+
+        function openForm() {
+            searchResponse = { exercises: [], equipment: EQUIPMENT };
+            render(<RoutineEditor actionId={7} rows={[]} />);
+            searchFor('nordic curl');
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: '+ Add “nordic curl” as your own',
+                }),
+            );
+        }
+
+        it('is not offered before a search', () => {
+            render(<RoutineEditor actionId={7} rows={[]} />);
+
+            expect(screen.queryByText(/as your own/)).not.toBeInTheDocument();
+        });
+
+        it('is offered when nothing matches', () => {
+            searchResponse = { exercises: [], equipment: EQUIPMENT };
+            render(<RoutineEditor actionId={7} rows={[]} />);
+            searchFor('  nordic curl ');
+
+            expect(
+                screen.getByText('Nothing in the catalogue matches that.'),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByRole('button', {
+                    name: '+ Add “nordic curl” as your own',
+                }),
+            ).toBeInTheDocument();
+        });
+
+        /** "curl" finds plenty, and none of them is the one that is missing. */
+        it('is offered under the matches too', () => {
+            searchResponse = {
+                exercises: [
+                    {
+                        id: 1,
+                        name: 'Leg Curl',
+                        category: 'strength',
+                        equipment: 'machine',
+                        is_own: false,
+                    },
+                ],
+                equipment: EQUIPMENT,
+            };
+            render(<RoutineEditor actionId={7} rows={[]} />);
+            searchFor('curl');
+
+            expect(
+                screen.getByRole('button', {
+                    name: '+ Add “curl” as your own',
+                }),
+            ).toBeInTheDocument();
+        });
+
+        it('starts from the words searched for, and posts the exercise with its sets and reps', () => {
+            openForm();
+
+            expect(screen.getByLabelText('Name')).toHaveValue('Nordic curl');
+            expect(
+                within(screen.getByLabelText('Equipment (optional)'))
+                    .getAllByRole('option')
+                    .map((option) => option.textContent),
+            ).toEqual(['Not set', 'Barbell', 'Body only']);
+
+            fireEvent.change(screen.getByLabelText('Equipment (optional)'), {
+                target: { value: 'body only' },
+            });
+            fireEvent.change(screen.getByLabelText('Sets'), {
+                target: { value: '4' },
+            });
+            fireEvent.change(screen.getByLabelText('Reps'), {
+                target: { value: '6' },
+            });
+            fireEvent.submit(screen.getByTestId('routine-own-form'));
+
+            expect(submissions).toEqual([
+                {
+                    action: '/actions/7/exercises/own',
+                    method: 'post',
+                    fields: {
+                        name: 'Nordic curl',
+                        equipment: 'body only',
+                        target_sets: '4',
+                        target_reps: '6',
+                    },
+                },
+            ]);
+        });
+
+        /** Left open, it would still say nothing matches what was just added. */
+        it('closes once it is saved', () => {
+            openForm();
+            fireEvent.submit(screen.getByTestId('routine-own-form'));
+
+            expect(
+                screen.queryByTestId('routine-own-form'),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.queryByText('Nothing in the catalogue matches that.'),
+            ).not.toBeInTheDocument();
+            expect(screen.queryByText(/as your own/)).not.toBeInTheDocument();
+        });
+
+        it('offers the one that is already there, and keeps the sets and reps', () => {
+            openForm();
+            flashed = {
+                existing_exercise: {
+                    id: 42,
+                    name: 'Nordic Curl',
+                    category: 'strength',
+                    equipment: 'body only',
+                    is_own: false,
+                },
+            };
+            fieldErrors = { name: 'That one is already in the catalogue.' };
+            fireEvent.change(screen.getByLabelText('Sets'), {
+                target: { value: '5' },
+            });
+            fireEvent.submit(screen.getByTestId('routine-own-form'));
+
+            expect(
+                screen.getByText('That one is already in the catalogue.'),
+            ).toBeInTheDocument();
+
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: 'Use Nordic Curl · body only',
+                }),
+            );
+            fireEvent.submit(screen.getByTestId('routine-add-form'));
+
+            expect(
+                screen.queryByTestId('routine-own-form'),
+            ).not.toBeInTheDocument();
+            expect(submissions[1]).toEqual({
+                action: '/actions/7/exercises',
+                method: 'post',
+                fields: {
+                    exercise_id: '42',
+                    target_sets: '5',
+                    target_reps: '10',
+                },
+            });
+        });
+
+        /** Otherwise it would sit beside a name it has nothing to do with. */
+        it('takes the offer back on the next try', () => {
+            openForm();
+            flashed = {
+                existing_exercise: {
+                    id: 42,
+                    name: 'Nordic Curl',
+                    category: null,
+                    equipment: null,
+                    is_own: false,
+                },
+            };
+            fieldErrors = { name: 'That one is already in the catalogue.' };
+            fireEvent.submit(screen.getByTestId('routine-own-form'));
+            expect(
+                screen.getByRole('button', { name: 'Use Nordic Curl' }),
+            ).toBeInTheDocument();
+
+            flashed = null;
+            fieldErrors = { name: 'Give the exercise a name.' };
+            fireEvent.submit(screen.getByTestId('routine-own-form'));
+
+            expect(
+                screen.queryByRole('button', { name: /^Use / }),
+            ).not.toBeInTheDocument();
+        });
+
+        it('marks your own in the matches, and only those open to edit', () => {
+            searchResponse = {
+                exercises: [
+                    {
+                        id: 1,
+                        name: 'Leg Curl',
+                        category: 'strength',
+                        equipment: 'machine',
+                        is_own: false,
+                    },
+                    {
+                        id: 2,
+                        name: 'Nordic curl',
+                        category: null,
+                        equipment: null,
+                        is_own: true,
+                    },
+                ],
+                equipment: EQUIPMENT,
+            };
+            render(<RoutineEditor actionId={7} rows={[]} />);
+
+            const shared = screen.getByRole('button', { name: /Leg Curl/ });
+            const own = screen.getByRole('button', { name: /Nordic curl/ });
+
+            expect(shared).not.toHaveTextContent('yours');
+            expect(own).toHaveTextContent('Nordic curl · yours');
+
+            fireEvent.click(shared);
+            expect(
+                screen.queryByRole('link', { name: 'Edit' }),
+            ).not.toBeInTheDocument();
+
+            fireEvent.click(own);
+            expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
+                'href',
+                showProgression.url(2),
+            );
+        });
     });
 });
