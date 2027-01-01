@@ -45,6 +45,19 @@ trait FormMessages
     }
 
     /**
+     * An exercise of a person's own.
+     *
+     * @return array<string, string>
+     */
+    protected function ownExerciseMessages(): array
+    {
+        return [
+            'name.required' => __('Give the exercise a name.'),
+            'equipment.in' => __('Pick the equipment from the list.'),
+        ];
+    }
+
+    /**
      * How much of an exercise a routine asks for.
      *
      * @return array<string, string>

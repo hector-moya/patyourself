@@ -56,21 +56,16 @@ class ExerciseCatalogueController extends Controller
             )
             ->orderBy('name')
             ->limit(self::LIMIT)
-            ->get(['id', 'name', 'category', 'equipment']);
+            ->get(['id', 'user_id', 'name', 'category', 'equipment']);
 
         return response()->json([
             'exercises' => $exercises
-                ->map(fn (Exercise $exercise): array => [
-                    'id' => $exercise->id,
-                    'name' => $exercise->name,
-                    // Two things in this catalogue are called "Bench Press"
-                    // and differ only by equipment, so the picker needs this
-                    // to be choosable at all.
-                    'category' => $exercise->category,
-                    'equipment' => $exercise->equipment,
-                ])
+                ->map(fn (Exercise $exercise): array => $exercise->toPickerMatch($request->user()))
                 ->values()
                 ->all(),
+            // For the form that adds one of your own, which only ever opens
+            // after a search.
+            'equipment' => Exercise::EQUIPMENT,
         ]);
     }
 }

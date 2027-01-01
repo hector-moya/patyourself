@@ -118,6 +118,26 @@ class ExerciseCatalogueSearchTest extends TestCase
         $this->assertContains($mine->id, array_column($response->json('exercises'), 'id'));
     }
 
+    /** The picker marks your own, and only those can be opened to edit. */
+    public function test_each_match_says_whether_it_is_the_users_own(): void
+    {
+        $user = $this->user();
+
+        Exercise::factory()->create(['name' => 'Curl A', 'user_id' => null]);
+        Exercise::factory()->create(['name' => 'Curl B', 'user_id' => $user->id]);
+
+        $this->actingAs($user)->getJson('/exercises?q=curl')
+            ->assertJsonPath('exercises.0.is_own', false)
+            ->assertJsonPath('exercises.1.is_own', true);
+    }
+
+    /** What the form for adding your own offers, sent with the search that leads to it. */
+    public function test_it_sends_the_equipment_an_exercise_of_your_own_can_have(): void
+    {
+        $this->actingAs($this->user())->getJson('/exercises?q=nothing')
+            ->assertJsonPath('equipment', Exercise::EQUIPMENT);
+    }
+
     /**
      * Several hundred rows match a term as short as "press", and the picker
      * cannot be a scroll of the whole catalogue.

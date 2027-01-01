@@ -24,6 +24,7 @@ use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\QuickLogController;
 use App\Http\Controllers\Training\ExerciseCatalogueController;
 use App\Http\Controllers\Training\ExerciseController;
+use App\Http\Controllers\Training\OwnExerciseController;
 use App\Http\Controllers\Training\PerformedSetController;
 use App\Http\Controllers\Training\ProgressionController;
 use App\Http\Controllers\Training\RoutineController;
@@ -134,6 +135,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ActionExercise and RoutineController.
     Route::post('actions/{action}/exercises', [RoutineController::class, 'store'])
         ->name('actions.exercises.store');
+    // The same routine row, for a movement the catalogue does not have: saves
+    // the exercise as the user's own and puts it on the routine together.
+    Route::post('actions/{action}/exercises/own', [OwnExerciseController::class, 'store'])
+        ->name('actions.exercises.own.store');
     Route::patch('actions/{action}/exercises/reorder', [RoutineController::class, 'reorder'])
         ->name('actions.exercises.reorder');
     Route::patch('actions/{action}/exercises/{actionExercise}', [RoutineController::class, 'update'])
