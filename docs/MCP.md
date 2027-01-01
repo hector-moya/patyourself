@@ -1,6 +1,6 @@
 # The MCP surface
 
-The MCP server is Claude's only way to author or read a loop. Twenty tools and two prompts, mounted at
+The MCP server is Claude's only way to author or read a loop. Twenty-one tools and two prompts, mounted at
 `/mcp`, behind Passport.
 
 This is the current-state reference **for a developer**: what each tool does, which Action class it
@@ -61,7 +61,7 @@ simply never learns it can call it.
 50 is the framework's `maxPaginationLength`, so this is the widest single page available. Passing it
 means splitting the server or paginating deliberately, not discovering it through a missing tool.
 
-## 4. The twenty tools
+## 4. The twenty-one tools
 
 Reading tools write nothing. Writing tools route through exactly one class in `app/Actions/`.
 
@@ -95,10 +95,11 @@ routine**, which is where the ids for both an action and a routine row come from
 | `log-note` | `LogNote` | `notes` |
 | `write-reflection` | `WriteReflection` | `summaries` |
 | `write-blob-remark` | `WriteBlobRemark` | `companion_remarks` |
+| `add-own-exercise` | `Training\AddOwnExercise` | `exercises`, the caller's own |
 | `add-routine-exercise` | `Training\AddRoutineExercise` | `action_exercises` |
 | `remove-routine-exercise` | `Training\RemoveRoutineExercise` | `action_exercises` |
 
-That is thirteen writing tools against the ten the rate-limit docblock names; the gym three arrived
+That is fourteen writing tools against the ten the rate-limit docblock names; the gym four arrived
 after it.
 
 `log-outcome` and `conclude-experiment` also read `Companion\CompanionAnnouncement`, so the coach can
@@ -202,7 +203,7 @@ has the boundary and why the vocabulary test is a file list rather than a global
 routes/ai.php                             the mount, the two throttles, OAuth routes
 app/Mcp/Servers/PatYourSelfServer.php     #[Instructions] (the coach's brief), $tools, $prompts,
                                           $defaultPaginationLength
-app/Mcp/Tools/                            20 tools, one per file, #[Name('kebab-case')]
+app/Mcp/Tools/                            21 tools, one per file, #[Name('kebab-case')]
 app/Mcp/Prompts/                          DailyCheckInPrompt, ReviewExperimentPrompt
 
 tests/Feature/Mcp/                        one test per tool, plus McpEndpointTest (auth, scope,

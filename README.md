@@ -35,7 +35,7 @@ Two kinds of file, and one rule for when they disagree.
 | [`docs/NOTEBOOK.md`](docs/NOTEBOOK.md) | The spine: loop → experiment → action → occasion → outcome. Scheduling, the trigger engine, logging, experiments, and where the app is allowed to keep score. **Read this first.** |
 | [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) | The module architecture: the two extension sites, the two mirrored registries, and how to author the second module |
 | [`docs/GYM.md`](docs/GYM.md) | The one module that exists: routines, performed sets, the 876-row catalogue, progression |
-| [`docs/MCP.md`](docs/MCP.md) | The 20 tools and 2 prompts, mapped tool → Action class → table, for a developer rather than for the coach |
+| [`docs/MCP.md`](docs/MCP.md) | The 21 tools and 2 prompts, mapped tool → Action class → table, for a developer rather than for the coach |
 | [`docs/BLOB.md`](docs/BLOB.md) | Blob, the companion: the ladder, how it is drawn, how the art is made |
 | [`docs/DEPLOY-FORGE.md`](docs/DEPLOY-FORGE.md) | The deploy runbook, the server's real shape, and what has actually been run on production |
 | `resources/js/patyourself/{sprites,scenes,ui}/README.md` | Asset-level detail: every sprite measurement, every scene job id, the nine-slice insets |

@@ -10,7 +10,8 @@ it covers is included here.
 
 **Expected results come from reading the code.** The Result column says what happened when each one was
 walked in Chrome on 2026-12-31 against the local site. Every gap it found was fixed after that run, except
-G13, which is open, and G8, which is finished apart from a part that is not committed yet.
+G8, which is finished apart from a part that is not committed yet. G34 was found later, by reading the code,
+and is open.
 
 ## How to read it
 
@@ -139,7 +140,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
 | K1 | Turn a loop into a gym loop | Ready | Pass |
-| K2 | Build a routine | Setup, S6 | Pass. G13 |
+| K2 | Build a routine | Setup, S6 | Pass. G13, fixed since |
 | K3 | Record a session | Setup, S6 | Partial, G4, G14. Both fixed and rechecked |
 | K4 | Look back at one exercise | Setup, S6 | Partial, G10, G31. Both fixed and rechecked |
 
@@ -198,7 +199,8 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G24** | **Fixed:** the link goes out with the change, and the message says so. Changing the email address locks the person out of the app until they verify, but no email is sent. They have to press resend | Profile update | I1 |
 | **G22** | **Fixed:** any form sent too often stays open and says how many seconds to wait. The 6th quick login shows a bare "429 Too Many Requests" with no guidance | `FortifyServiceProvider.php` | A4 |
 | **G12** | **Fixed:** the filter is gone. "Completed" is a filter on Loops, but neither the app nor Claude can set it | `loops/index.tsx:25` | C3 |
-| **G13** | People cannot add their own exercises. The catalogue supports it and nothing writes one | `Exercise.php:66` | K2 |
+| **G13** | **Fixed:** a search in the routine picker ends with a way to add your own. People cannot add their own exercises. The catalogue supports it and nothing writes one | `Exercise.php:66` | K2 |
+| **G34** | The export leaves out gym routines and recorded sets, so it is not the whole record it says it is. Found while designing G13 | `RecordExport.php` | R4 |
 
 ### Wording and display
 
@@ -495,6 +497,7 @@ IDs here start with R, so they do not clash with the gaps above.
 ### R4. Export everything
 - **Steps:** **Settings → Your record → Download as JSON**, then **Download as Markdown**.
 - **Expect:** two files named `patyourself-{date}`. Both hold every loop, version, outcome, reason and note.
+- **Watch:** G34.
 
 ---
 
@@ -634,7 +637,8 @@ IDs here start with R, so they do not clash with the gaps above.
 - **Needs:** K1, S6.
 - **Steps:** open an action → **Add an exercise** → search "bench" → pick one → sets and reps → **Add to the routine**. Add two more. Change a target, move one with ↑ and ↓, and **Remove** one.
 - **Expect:** up to 20 matches. Order and targets survive a reload. No match says "Nothing in the catalogue matches that."
-- **Watch:** G13.
+- **Add your own:** search "nordic curl" → **+ Add "nordic curl" as your own** → name, equipment if any, sets and reps → **Add to the routine**. It joins the routine, and later searches show it as "yours". Nobody else finds it.
+- **Also try:** adding one that is already there, in other capitals. It is refused, and **Use …** takes the existing one with the sets and reps kept.
 
 ### K3. Record a session
 - **Needs:** K2, with the action due today.
@@ -650,6 +654,7 @@ IDs here start with R, so they do not clash with the gaps above.
 - **Needs:** K3.
 - **Steps:** exercise screen → **Earlier sessions**, or press the exercise name in the routine.
 - **Expect:** sessions newest first, showing exactly what was recorded, with no score, record or trend. With none: "Nothing recorded on this one yet."
+- **Your own exercise:** **Edit this exercise** sits under the sessions. A new name shows on past sessions too. **Delete this exercise** shows only while no routine uses it and no session has sets on it. To reach one that is on no routine, search for it in the picker, pick it and press **Edit**.
 - **Watch:** G10.
 
 ---
@@ -657,11 +662,11 @@ IDs here start with R, so they do not clash with the gaps above.
 ## L. Claude connector
 
 Claude connects from the internet, so this needs the public site, and it writes to a real account.
-The 20 tools are covered one by one in `tests/Feature/Mcp`.
+The 21 tools are covered one by one in `tests/Feature/Mcp`.
 
 ### L1. Connect Claude
 - **Steps:** follow the steps on **Settings → Claude connector**.
-- **Expect:** PatYourSelf asks for login, then shows an **Authorize** page. Afterwards Claude lists 20 tools. Fewer means the connector is out of date and should be removed and added again.
+- **Expect:** PatYourSelf asks for login, then shows an **Authorize** page. Afterwards Claude lists 21 tools. Fewer means the connector is out of date and should be removed and added again.
 
 ### L2. Draft a loop with Claude
 - **Steps:** ask Claude to draft a loop with you. Then do C5 in the app.

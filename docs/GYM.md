@@ -69,6 +69,9 @@ lives on `PerformedSet`; a target weight on the prescription would be a recommen
   **Read from disk, never fetched at runtime.**
 - A row with no `user_id` is shared; a row with one is that person's own addition. `Exercise::availableTo()`
   is the scope, and it is applied on **every** read and write path that names an exercise id.
+- A person's own addition holds a name and, optionally, equipment from `Exercise::EQUIPMENT`, the list the
+  import uses. It is a duplicate when the name, ignoring case, and the equipment both match one they can
+  already see; the picker then offers that one instead of saving a second.
 - The source's `images` key is deliberately ignored — v1 ships no exercise images, and every imported
   row gets an explicit null `image_path`.
 
@@ -98,6 +101,9 @@ third-party export containing arbitrary prose that no vocabulary rule can constr
 | `PATCH actions/{action}/exercises/reorder` | `actions.exercises.reorder` | Rewrite the whole order |
 | `PATCH actions/{action}/exercises/{actionExercise}` | `actions.exercises.update` | Change one row's targets |
 | `DELETE actions/{action}/exercises/{actionExercise}` | `actions.exercises.destroy` | Drop a row |
+| `POST actions/{action}/exercises/own` | `actions.exercises.own.store` | Add an exercise of your own and its routine row together |
+| `PATCH exercises/{exercise}` | `training.exercises.update` | Correct one of your own |
+| `DELETE exercises/{exercise}` | `training.exercises.destroy` | Delete one of your own that nothing uses |
 | `GET exercises` | `training.exercises.index` | Catalogue search, **JSON**, for the picker |
 | `POST actions/{action}/session` | `training.session.materialise` | Begin recording |
 | `GET occurrences/{occurrence}/session` | `training.session.show` | The session screen |
@@ -121,6 +127,10 @@ The catalogue picker queries `training.exercises.index` as the user
 types — 876 rows cannot be a prop on the loop screen. Reordering posts the **whole** order, because
 `ReorderRoutine` refuses a payload that does not name every current row.
 
+Every search also offers to add the movement as the person's own, under matches as well as without any.
+Picking one of your own shows an **Edit** link to its history page. That link is the only way to an
+exercise that is on no routine and in no session, so without it an unused one could never be deleted.
+
 **The gym record slot** (`gym-record.tsx`) — registered at `WORKFLOWS.gym.record`, drawn inline by
 `WorkflowRecord` on the dashboard and catch-up cards. Its whole job is one line that gets the user to
 the session. With an occurrence in hand that is a plain link; without one — a cue-anchored action whose
@@ -135,7 +145,7 @@ plain verdict controls.
 (`pages/training/progression.tsx`) — what to lift and what was lifted last time, then that movement
 across every session. The progression screen is keyed on the **exercise alone**, not on an occasion:
 it is the one screen in the module about a movement rather than about a session, and is reachable
-outside a session for that reason.
+outside a session for that reason. It is also where an exercise of your own is corrected or deleted.
 
 ## 6. Reads and writes
 
@@ -148,6 +158,9 @@ outside a session for that reason.
 | `ReorderRoutine` | Rewrites the order wholesale |
 | `UpdateRoutineExercise` | Changes one row's targets. Leaves `position` alone |
 | `RecordSet` | Writes one `PerformedSet`. The record site's only writer |
+| `AddOwnExercise` | Adds a movement for one person. The only writer of an exercise with a `user_id` |
+| `UpdateOwnExercise` | Corrects its name or equipment. Past sessions follow, because they point at it |
+| `DeleteOwnExercise` | Deletes it while no routine holds it and no session has sets on it |
 
 Three shapes repeat, and all three are there for a reason:
 
@@ -217,12 +230,13 @@ lifted; the verdict is a separate fact about the occasion and does not decide wh
 
 ### Authorization
 
-Two abilities, split on the same line the two extension sites are split on:
+The two extension sites each have their own ability, and an exercise of your own has a policy:
 
 | Surface | Gate | Because |
 | --- | --- | --- |
 | The routine (`RoutineController`) | `ActionPolicy::update` | A routine is part of the standing prescription |
 | Sets (`PerformedSetController`), the session, the exercise screen | `log` on the occurrence | A set is a fact about one occasion |
+| An exercise of your own, corrected or deleted | `ExercisePolicy` | Only the person who added it. A shared one is a 403, because they can see it |
 
 An exercise outside your catalogue is refused as a **404, not a 403** — it does not exist as far as you
 are concerned, and a 403 would confirm the id is real.
@@ -281,19 +295,24 @@ app/Models/
   ActionExercise.php                          the config site
   PerformedSet.php                            the record site
 app/Actions/Training/                         AddRoutineExercise, RemoveRoutineExercise,
-                                              ReorderRoutine, UpdateRoutineExercise, RecordSet
+                                              ReorderRoutine, UpdateRoutineExercise, RecordSet,
+                                              AddOwnExercise, UpdateOwnExercise, DeleteOwnExercise
 app/Services/Training/                        SessionScreen, LastPerformance, ExerciseHistory,
-                                              RoutineOrderException
+                                              RoutineOrderException, DuplicateExerciseException,
+                                              ExerciseInUseException
+app/Policies/ExercisePolicy.php               who may change or delete an exercise
 app/Http/Controllers/Training/                Routine, Session, PerformedSet, Exercise,
-                                              ExerciseCatalogue, Progression
+                                              ExerciseCatalogue, OwnExercise, Progression
 app/Http/Requests/Training/                   StoreRoutineExercise, StorePerformedSet,
-                                              ReorderRoutine, UpdateRoutineExercise
-app/Mcp/Tools/                                SearchExercisesTool, AddRoutineExerciseTool,
-                                              RemoveRoutineExerciseTool
+                                              ReorderRoutine, UpdateRoutineExercise,
+                                              StoreOwnExercise, UpdateOwnExercise
+app/Mcp/Tools/                                SearchExercisesTool, AddOwnExerciseTool,
+                                              AddRoutineExerciseTool, RemoveRoutineExerciseTool
 
 resources/js/patyourself/training/
   routine-editor.tsx                          WORKFLOWS.gym.config
   gym-record.tsx                              WORKFLOWS.gym.record
+  own-exercise.tsx                            name and equipment of your own, and its edit form
   set-grid.tsx                                one row per set, weight/reps/done
 resources/js/pages/training/                  session.tsx, exercise.tsx, progression.tsx
 
@@ -304,6 +323,10 @@ tests/Feature/Training/                       including GymWorkflowRegistryTest
 
 - **The MCP gym tools are merged and pushed but not yet deployed.** The live connector cannot search
   the catalogue or build a routine. See `docs/DEPLOY-FORGE.md` §14.
+- **An exercise is measured in reps and kilograms only.** A timed plank or a distance does not fit, for an
+  exercise of your own either.
+- **The export leaves this module out.** Routines and recorded sets are not in it. G34 in
+  `docs/USER-WORKFLOWS.md`.
 - **No exercise images.** The source data has them; `image_path` is null on every imported row.
 - **No rep range** — `target_reps` is a single integer. See §3.
 - **No performed-set editing or deletion.** `RecordSet` is the only writer of a
