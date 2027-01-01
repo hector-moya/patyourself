@@ -202,8 +202,9 @@ function Lede({
 
             {decided === 0 ? (
                 <p className="d-empty">
-                    Nothing has been decided yet — the record starts on the
-                    first occasion you log.
+                    {skipped > 0
+                        ? `Nothing has been decided yet. ${skipped} skipped, not counted.`
+                        : 'Nothing has been decided yet — the record starts on the first occasion you log.'}
                 </p>
             ) : (
                 <>

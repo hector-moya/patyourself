@@ -321,7 +321,7 @@ function LoopCard({
 /** "12 of 20 held", or the plain truth when there is nothing to count. */
 function recordCount(record?: RecordCount): string {
     return record === undefined || record.decided === 0
-        ? 'nothing logged yet'
+        ? 'nothing decided yet'
         : `${record.held} of ${record.decided} held`;
 }
 

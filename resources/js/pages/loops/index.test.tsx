@@ -337,6 +337,17 @@ describe('LoopsIndex', () => {
             );
         });
 
+        /** A loop with only skips has been logged. It has decided nothing. */
+        it('does not say that nothing was logged when nothing was decided', () => {
+            render(
+                <LoopsIndex intentions={[intention()]} filters={noFilters} />,
+            );
+
+            expect(
+                screen.getByRole('link', { name: /the record for/i }),
+            ).toHaveTextContent('The record · nothing decided yet');
+        });
+
         it('groups what is running apart from what is not', () => {
             render(
                 <LoopsIndex

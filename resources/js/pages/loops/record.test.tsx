@@ -144,6 +144,47 @@ describe('LoopRecord', () => {
         expect(screen.getByText(/no experiment running/i)).toBeInTheDocument();
     });
 
+    /**
+     * A skip decides nothing, but it is in the record. "The record starts on
+     * the first occasion you log" would deny the ones listed further down.
+     */
+    it('counts the skips when nothing has been decided', () => {
+        renderRecord({
+            progress: {
+                streak: { outcome: null, length: 0 },
+                completion_rate: null,
+                totals: { completed: 0, failed: 0, skipped: 2 },
+                recent: ['skipped', 'skipped'],
+                last_logged_at: '2026-09-09T21:00:00+00:00',
+            },
+        });
+
+        expect(screen.queryByText(/the record starts/i)).toBeNull();
+        expect(
+            screen.getByText(
+                'Nothing has been decided yet. 2 skipped, not counted.',
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it('says when the record starts while there is nothing in it', () => {
+        renderRecord({
+            progress: {
+                streak: { outcome: null, length: 0 },
+                completion_rate: null,
+                totals: { completed: 0, failed: 0, skipped: 0 },
+                recent: [],
+                last_logged_at: null,
+            },
+        });
+
+        expect(
+            screen.getByText(
+                /the record starts on the first occasion you log/i,
+            ),
+        ).toBeInTheDocument();
+    });
+
     it('compares against the version it replaced when there is one', () => {
         renderRecord({ previous_version: { version: 1, rate: 43 } });
 
