@@ -94,6 +94,19 @@ class Exercise extends Model
     }
 
     /**
+     * The person's own before the shared ones, each by name. A search stops at
+     * twenty, and in plain name order an exercise somebody added can fall off
+     * the end, taking with it the only way back to one that is on no routine.
+     *
+     * @param  Builder<Exercise>  $query
+     */
+    #[Scope]
+    protected function ownFirst(Builder $query): void
+    {
+        $query->orderByRaw('user_id is null')->orderBy('name')->orderBy('id');
+    }
+
+    /**
      * The same movement, as a person would call it: the name ignoring case and
      * stray spaces, and the same equipment. Two things here are called "Bench
      * Press", so the name alone does not settle it.

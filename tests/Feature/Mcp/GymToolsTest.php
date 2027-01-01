@@ -299,6 +299,33 @@ class GymToolsTest extends TestCase
         $this->assertTrue($payload['catalogue_empty']);
     }
 
+    /** One exercise of the user's own does not make a catalogue. */
+    public function test_it_still_says_the_catalogue_is_empty_when_only_the_users_own_are_there(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+        Exercise::factory()->create(['name' => 'Nordic curl', 'user_id' => $user->id]);
+
+        $response = PatYourSelfServer::actingAs($user)->tool(SearchExercisesTool::class, ['query' => 'bench']);
+
+        $this->assertTrue($this->payload($response)['catalogue_empty']);
+    }
+
+    /** Twenty come back at most, and the one they added has to be among them. */
+    public function test_it_lists_the_users_own_before_the_shared_ones(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+
+        foreach (range(1, 21) as $number) {
+            Exercise::factory()->create(['name' => "Curl {$number}", 'user_id' => null]);
+        }
+
+        Exercise::factory()->create(['name' => 'Nordic curl', 'user_id' => $user->id]);
+
+        $response = PatYourSelfServer::actingAs($user)->tool(SearchExercisesTool::class, ['query' => 'curl']);
+
+        $this->assertSame('Nordic curl', $this->payload($response)['exercises'][0]['name']);
+    }
+
     /* ---------------------------------------------------------------- */
     /* Adding a movement the catalogue does not have */
     /* ---------------------------------------------------------------- */

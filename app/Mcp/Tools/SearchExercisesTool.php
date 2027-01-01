@@ -51,7 +51,7 @@ class SearchExercisesTool extends Tool
                 $term !== '',
                 fn (Builder $query) => $query->where('name', 'like', '%'.$term.'%'),
             )
-            ->orderBy('name')
+            ->ownFirst()
             ->limit(self::LIMIT)
             ->get(['id', 'name', 'category', 'equipment']);
 
@@ -59,8 +59,10 @@ class SearchExercisesTool extends Tool
         // answer from the outside — "nothing found" — and they need completely
         // different advice. Production ran with an unseeded catalogue, where
         // every search looked like a bad search term. Saying which it is costs
-        // one count and stops that conversation happening again.
-        $catalogueEmpty = $exercises->isEmpty() && $available->clone()->doesntExist();
+        // one count and stops that conversation happening again. Only shared
+        // rows count: an exercise the user added does not make a catalogue.
+        $catalogueEmpty = $exercises->isEmpty()
+            && Exercise::query()->whereNull('user_id')->doesntExist();
 
         return Response::json([
             'exercises' => $exercises
@@ -90,7 +92,7 @@ class SearchExercisesTool extends Tool
             'query' => $schema->string()
                 ->description(
                     'Part of an exercise name, e.g. "bench press" or "squat". '
-                    .'Omit it to see the start of the catalogue alphabetically.'
+                    .'Omit it to see the user\'s own first, then the start of the catalogue.'
                 ),
         ];
     }

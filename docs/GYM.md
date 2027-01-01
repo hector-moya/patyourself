@@ -71,7 +71,8 @@ lives on `PerformedSet`; a target weight on the prescription would be a recommen
   is the scope, and it is applied on **every** read and write path that names an exercise id.
 - A person's own addition holds a name and, optionally, equipment from `Exercise::EQUIPMENT`, the list the
   import uses. It is a duplicate when the name, ignoring case, and the equipment both match one they can
-  already see; the picker then offers that one instead of saving a second.
+  already see; the picker then offers that one instead of saving a second. A search lists a person's own
+  first, because it stops at twenty rows.
 - The source's `images` key is deliberately ignored — v1 ships no exercise images, and every imported
   row gets an explicit null `image_path`.
 

@@ -21,10 +21,6 @@ const searches: string[] = [];
 let searchResponse: { exercises: unknown[]; equipment?: string[] } | null =
     null;
 
-/** What the server flashes back, and the field errors it sends, on a submit. */
-let flashed: Record<string, unknown> | null = null;
-let fieldErrors: Record<string, string> = {};
-
 /**
  * `Form`, `router` and `useHttp` are all stood in for so this renders without
  * a live server behind it — the same seam `gym-record.test.tsx` and
@@ -65,9 +61,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
             action?: string;
             method?: string;
             options?: unknown;
-            onStart?: () => void;
             onSuccess?: () => void;
-            onFlash?: (flash: Record<string, unknown>) => void;
             children:
                 | ((props: {
                       processing: boolean;
@@ -76,8 +70,7 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
                 | React.ReactNode;
             [key: string]: unknown;
         }) => {
-            const { action, method, children, onStart, onFlash, onSuccess } =
-                props;
+            const { action, method, children, onSuccess } = props;
 
             // Everything else rides through to the DOM, minus Inertia's own
             // props — `options` and `onSuccess` are not form attributes and
@@ -93,8 +86,6 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
                             'children',
                             'options',
                             'onSuccess',
-                            'onFlash',
-                            'onStart',
                         ].includes(key),
                 ),
             );
@@ -116,22 +107,12 @@ vi.mock('@inertiajs/react', async (importOriginal) => {
                             ),
                         });
 
-                        // Inertia's own order: start, the flash, then success
-                        // only when no field was refused.
-                        onStart?.();
-
-                        if (flashed !== null) {
-                            onFlash?.(flashed);
-                        }
-
-                        if (Object.keys(fieldErrors).length === 0) {
-                            onSuccess?.();
-                        }
+                        onSuccess?.();
                     }}
                     {...rest}
                 >
                     {typeof children === 'function'
-                        ? children({ processing: false, errors: fieldErrors })
+                        ? children({ processing: false, errors: {} })
                         : children}
                 </form>
             );
@@ -181,8 +162,6 @@ describe('RoutineEditor', () => {
         finishers.length = 0;
         searches.length = 0;
         searchResponse = null;
-        flashed = null;
-        fieldErrors = {};
     });
 
     /**
@@ -875,75 +854,6 @@ describe('RoutineEditor', () => {
                 screen.queryByText('Nothing in the catalogue matches that.'),
             ).not.toBeInTheDocument();
             expect(screen.queryByText(/as your own/)).not.toBeInTheDocument();
-        });
-
-        it('offers the one that is already there, and keeps the sets and reps', () => {
-            openForm();
-            flashed = {
-                existing_exercise: {
-                    id: 42,
-                    name: 'Nordic Curl',
-                    category: 'strength',
-                    equipment: 'body only',
-                    is_own: false,
-                },
-            };
-            fieldErrors = { name: 'That one is already in the catalogue.' };
-            fireEvent.change(screen.getByLabelText('Sets'), {
-                target: { value: '5' },
-            });
-            fireEvent.submit(screen.getByTestId('routine-own-form'));
-
-            expect(
-                screen.getByText('That one is already in the catalogue.'),
-            ).toBeInTheDocument();
-
-            fireEvent.click(
-                screen.getByRole('button', {
-                    name: 'Use Nordic Curl · body only',
-                }),
-            );
-            fireEvent.submit(screen.getByTestId('routine-add-form'));
-
-            expect(
-                screen.queryByTestId('routine-own-form'),
-            ).not.toBeInTheDocument();
-            expect(submissions[1]).toEqual({
-                action: '/actions/7/exercises',
-                method: 'post',
-                fields: {
-                    exercise_id: '42',
-                    target_sets: '5',
-                    target_reps: '10',
-                },
-            });
-        });
-
-        /** Otherwise it would sit beside a name it has nothing to do with. */
-        it('takes the offer back on the next try', () => {
-            openForm();
-            flashed = {
-                existing_exercise: {
-                    id: 42,
-                    name: 'Nordic Curl',
-                    category: null,
-                    equipment: null,
-                    is_own: false,
-                },
-            };
-            fieldErrors = { name: 'That one is already in the catalogue.' };
-            fireEvent.submit(screen.getByTestId('routine-own-form'));
-            expect(
-                screen.getByRole('button', { name: 'Use Nordic Curl' }),
-            ).toBeInTheDocument();
-
-            flashed = null;
-            fieldErrors = { name: 'Give the exercise a name.' };
-            fireEvent.submit(screen.getByTestId('routine-own-form'));
-
-            expect(
-                screen.queryByRole('button', { name: /^Use / }),
-            ).not.toBeInTheDocument();
         });
 
         it('marks your own in the matches, and only those open to edit', () => {

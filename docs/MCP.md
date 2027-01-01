@@ -99,7 +99,7 @@ routine**, which is where the ids for both an action and a routine row come from
 | `add-routine-exercise` | `Training\AddRoutineExercise` | `action_exercises` |
 | `remove-routine-exercise` | `Training\RemoveRoutineExercise` | `action_exercises` |
 
-That is fourteen writing tools against the ten the rate-limit docblock names; the gym four arrived
+That is fourteen writing tools against the ten the rate-limit docblock names; the gym's three arrived
 after it.
 
 `log-outcome` and `conclude-experiment` also read `Companion\CompanionAnnouncement`, so the coach can

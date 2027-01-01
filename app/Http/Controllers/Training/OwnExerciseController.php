@@ -53,8 +53,12 @@ class OwnExerciseController extends Controller
             ));
         } catch (DuplicateExerciseException $e) {
             // The field says what is wrong; this is what the picker needs to
-            // offer the existing one in a single press.
-            Inertia::flash('existing_exercise', $e->existing->toPickerMatch($request->user()));
+            // offer the existing one in a single press. The action goes with
+            // it because a loop's screen has one picker per action.
+            Inertia::flash('existing_exercise', [
+                'action_id' => $action->id,
+                ...$e->existing->toPickerMatch($request->user()),
+            ]);
 
             return back()->withErrors(['name' => __($e->getMessage())]);
         }

@@ -118,6 +118,26 @@ class ExerciseCatalogueSearchTest extends TestCase
         $this->assertContains($mine->id, array_column($response->json('exercises'), 'id'));
     }
 
+    /**
+     * The list stops at twenty. In name order, a "Nordic curl" someone added
+     * falls off the end of a search for "curl", and with it the way back to it.
+     */
+    public function test_the_users_own_come_before_the_shared_ones(): void
+    {
+        $user = $this->user();
+
+        foreach (range(1, 21) as $number) {
+            Exercise::factory()->create(['name' => "Curl {$number}", 'user_id' => null]);
+        }
+
+        Exercise::factory()->create(['name' => 'Nordic curl', 'user_id' => $user->id]);
+
+        $this->actingAs($user)->getJson('/exercises?q=curl')
+            ->assertJsonCount(20, 'exercises')
+            ->assertJsonPath('exercises.0.name', 'Nordic curl')
+            ->assertJsonPath('exercises.1.name', 'Curl 1');
+    }
+
     /** The picker marks your own, and only those can be opened to edit. */
     public function test_each_match_says_whether_it_is_the_users_own(): void
     {
@@ -127,8 +147,9 @@ class ExerciseCatalogueSearchTest extends TestCase
         Exercise::factory()->create(['name' => 'Curl B', 'user_id' => $user->id]);
 
         $this->actingAs($user)->getJson('/exercises?q=curl')
-            ->assertJsonPath('exercises.0.is_own', false)
-            ->assertJsonPath('exercises.1.is_own', true);
+            ->assertJsonPath('exercises.0.name', 'Curl B')
+            ->assertJsonPath('exercises.0.is_own', true)
+            ->assertJsonPath('exercises.1.is_own', false);
     }
 
     /** What the form for adding your own offers, sent with the search that leads to it. */

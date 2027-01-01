@@ -54,7 +54,7 @@ class ExerciseCatalogueController extends Controller
                 $term !== '',
                 fn (Builder $query) => $query->where('name', 'like', '%'.$term.'%'),
             )
-            ->orderBy('name')
+            ->ownFirst()
             ->limit(self::LIMIT)
             ->get(['id', 'user_id', 'name', 'category', 'equipment']);
 

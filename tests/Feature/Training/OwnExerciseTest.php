@@ -111,6 +111,7 @@ class OwnExerciseTest extends TestCase
         $this->add($user, $action, ['name' => '  nordic   CURL '])
             ->assertSessionHasErrors(['name' => 'That one is already in the catalogue.'])
             ->assertInertiaFlash('existing_exercise', [
+                'action_id' => $action->id,
                 'id' => $existing->id,
                 'name' => 'Nordic Curl',
                 'category' => 'strength',

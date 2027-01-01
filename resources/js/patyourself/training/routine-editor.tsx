@@ -19,8 +19,9 @@
  * rather than one moved row: `ReorderRoutine` refuses a payload that does not
  * name every current row, so a partial order cannot be half-applied.
  */
-import { Form, Link, router, useHttp } from '@inertiajs/react';
+import { Form, Link, router, useHttp, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { Button } from '@/patyourself/primitives';
 import type { WorkflowConfigProps, WorkflowConfigRow } from '@/patyourself/workflows';
@@ -299,7 +300,6 @@ function AddExercise({ actionId }: { actionId: number }) {
     const [searched, setSearched] = useState('');
     const [chosen, setChosen] = useState<CatalogueMatch | null>(null);
     const [addingOwn, setAddingOwn] = useState(false);
-    const [existing, setExisting] = useState<CatalogueMatch | null>(null);
     const [targets, setTargets] = useState(DEFAULT_TARGETS);
 
     const search = useHttp<Record<string, never>, CatalogueResponse>();
@@ -321,7 +321,16 @@ function AddExercise({ actionId }: { actionId: number }) {
     function choose(match: CatalogueMatch | null) {
         setChosen(match);
         setAddingOwn(false);
-        setExisting(null);
+    }
+
+    /**
+     * For a button that is replaced by the form it opens. Focus would fall back
+     * to the top of the page with it, and someone using a keyboard or a screen
+     * reader would have to find their way down here again.
+     */
+    function openAndFocus(open: () => void, fieldId: string) {
+        flushSync(open);
+        document.getElementById(fieldId)?.focus();
     }
 
     function finish() {
@@ -410,10 +419,12 @@ function AddExercise({ actionId }: { actionId: number }) {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => {
-                            choose(null);
-                            setAddingOwn(true);
-                        }}
+                        onClick={() =>
+                            openAndFocus(() => {
+                                choose(null);
+                                setAddingOwn(true);
+                            }, `routine-own-${actionId}-name`)
+                        }
                     >
                         + Add “{searched}” as your own
                     </Button>
@@ -423,14 +434,6 @@ function AddExercise({ actionId }: { actionId: number }) {
                     <Form
                         {...ownExercise.store.form(actionId)}
                         options={{ preserveScroll: true }}
-                        onStart={() => setExisting(null)}
-                        onFlash={(flash) =>
-                            setExisting(
-                                (flash.existing_exercise as
-                                    | CatalogueMatch
-                                    | undefined) ?? null,
-                            )
-                        }
                         onSuccess={finish}
                         className="space-y-3"
                         data-testid="routine-own-form"
@@ -445,17 +448,16 @@ function AddExercise({ actionId }: { actionId: number }) {
                                     errors={errors}
                                 />
 
-                                {existing !== null && (
-                                    <Button
-                                        type="button"
-                                        variant="secondary"
-                                        size="sm"
-                                        onClick={() => choose(existing)}
-                                    >
-                                        Use {existing.name}
-                                        {existing.equipment !== null &&
-                                            ` · ${existing.equipment}`}
-                                    </Button>
+                                {errors.name && (
+                                    <ExistingOffer
+                                        actionId={actionId}
+                                        onUse={(existing) =>
+                                            openAndFocus(
+                                                () => choose(existing),
+                                                `routine-sets-${actionId}`,
+                                            )
+                                        }
+                                    />
                                 )}
 
                                 <TargetFields
@@ -527,6 +529,42 @@ function AddExercise({ actionId }: { actionId: number }) {
                 )}
             </div>
         </details>
+    );
+}
+
+/**
+ * The exercise that is already there, when the server refused to save a second.
+ *
+ * Read off the page's flash rather than through an `onFlash` prop: `Form`
+ * accepts that prop in its types and then drops it. The flash belongs to the
+ * last answer, so a later try that fails for another reason takes this away.
+ */
+function ExistingOffer({
+    actionId,
+    onUse,
+}: {
+    actionId: number;
+    onUse: (existing: CatalogueMatch) => void;
+}) {
+    const existing = usePage().flash.existing_exercise as
+        | (CatalogueMatch & { action_id: number })
+        | undefined;
+
+    // Every action on the loop has its own picker, and they share one flash.
+    if (existing?.action_id !== actionId) {
+        return null;
+    }
+
+    return (
+        <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => onUse(existing)}
+        >
+            Use {existing.name}
+            {existing.equipment !== null && ` · ${existing.equipment}`}
+        </Button>
     );
 }
 
