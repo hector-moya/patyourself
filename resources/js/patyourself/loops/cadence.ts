@@ -93,9 +93,16 @@ export function cadenceLabel(action: CadenceSource): string | null {
         return at === null ? action.recurrence : `${action.recurrence} at ${at}`;
     }
 
-    // A one-off whose occasion has gone has nothing left to report, and a time
-    // on its own would name a cadence that no longer exists.
-    return nextTime;
+    if (nextTime !== null) {
+        return nextTime;
+    }
+
+    // A one-off whose occasion has gone has nothing left to run, and a time on
+    // its own would name a cadence that no longer exists. What is still true is
+    // the day it was on.
+    return startsAt !== null && date !== null && time !== null
+        ? `was on ${formatDay(date)} at ${time}`
+        : null;
 }
 
 /**

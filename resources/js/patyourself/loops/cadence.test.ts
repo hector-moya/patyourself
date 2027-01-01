@@ -176,10 +176,11 @@ describe('cadenceLabel', () => {
     });
 
     /**
-     * A one-off keeps its old answer. Its occasion has gone, so there is no
-     * cadence left to qualify, and a bare time would name one it never had.
+     * Its occasion has gone, so there is no cadence left to name, and a bare
+     * time would invent one it never had. The day it was on is still true, and
+     * without it the action sits in the list with nothing said about when.
      */
-    it('says nothing for a one-off whose occasion has gone', () => {
+    it('says when it was for a one-off whose occasion has gone', () => {
         expect(
             cadenceLabel({
                 ...base,
@@ -187,6 +188,16 @@ describe('cadenceLabel', () => {
                 starts_at: '2026-09-09T07:30:00Z',
                 date: '2026-09-09',
                 time: '07:30',
+            }),
+        ).toBe(`was on ${renderedDay('2026-09-09')} at 07:30`);
+    });
+
+    it('says nothing for a past one-off when the server sent no day to name', () => {
+        expect(
+            cadenceLabel({
+                ...base,
+                recurrence: null,
+                starts_at: '2026-09-09T07:30:00Z',
             }),
         ).toBeNull();
     });
