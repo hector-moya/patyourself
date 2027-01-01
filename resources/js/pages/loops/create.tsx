@@ -31,12 +31,12 @@ const STAGES = [
     {
         name: 'response',
         label: 'Response',
-        hint: 'The action itself — what you do when the cue lands.',
+        hint: 'The action — shrunk until it takes two minutes.',
     },
     {
         name: 'reward',
         label: 'Reward',
-        hint: 'The payoff. What you get out of it.',
+        hint: 'The payoff. A quiet pat on the back.',
     },
 ] as const;
 

@@ -34,6 +34,23 @@ describe('LoopsCreate', () => {
     });
 
     /**
+     * The landing page explains each stage before sign-up; the form must use
+     * the same words, or the person meets two definitions of one idea.
+     */
+    it('describes each stage in the landing page words', () => {
+        render(<LoopsCreate />);
+
+        for (const hint of [
+            'The signal that starts it — coffee at 7am, keys in the bowl.',
+            'The pull behind it. What you actually want.',
+            'The action — shrunk until it takes two minutes.',
+            'The payoff. A quiet pat on the back.',
+        ]) {
+            expect(screen.getByText(hint)).toBeInTheDocument();
+        }
+    });
+
+    /**
      * A loop without a first experiment can never carry an action, so the form
      * never lets one through without it.
      */
