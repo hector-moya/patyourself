@@ -811,6 +811,11 @@ describe('RoutineEditor', () => {
             openForm();
 
             expect(screen.getByLabelText('Name')).toHaveValue('Nordic curl');
+            // A field called "name" is where a browser offers the person's own.
+            expect(screen.getByLabelText('Name')).toHaveAttribute(
+                'autocomplete',
+                'off',
+            );
             expect(
                 within(screen.getByLabelText('Equipment (optional)'))
                     .getAllByRole('option')

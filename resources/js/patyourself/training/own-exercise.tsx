@@ -40,6 +40,7 @@ export function OwnExerciseFields({
                     name="name"
                     type="text"
                     maxLength={120}
+                    autoComplete="off"
                     defaultValue={name}
                     className={FIELD_CLASS}
                 />
