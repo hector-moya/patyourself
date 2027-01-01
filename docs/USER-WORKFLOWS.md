@@ -9,9 +9,8 @@ whatever comes next). `docs/UAT.md` is the earlier checklist from the first-run 
 it covers is included here.
 
 **Expected results come from reading the code.** The Result column says what happened when each one was
-walked in Chrome on 2026-12-31 against the local site. G1, G2, G3, G4, G5, G6, G7,
-G9, G10, G11, G14, G15, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G31, G32 and G33
-were fixed after that run.
+walked in Chrome on 2026-12-31 against the local site. Every gap it found was fixed after that run, except
+G13, which is open, and G8, which is finished apart from a part that is not committed yet.
 
 ## How to read it
 
@@ -55,7 +54,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | --- | --- | --- | --- |
 | C1 | Create a loop | Ready | Pass |
 | C2 | Create a loop, the other shapes | Ready | Pass |
-| C3 | Browse, search and filter loops | Ready | Pass. G12 |
+| C3 | Browse, search and filter loops | Ready | Pass. G12 fixed and rechecked |
 | C4 | Read the loop page | Ready | Pass |
 | C5 | Activate a loop that is not running | Ready | Pass |
 | C6 | Edit a loop (name, chain, type) | Ready | **Fail**, G1. Fixed and rechecked the same day |
@@ -77,7 +76,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | E2 | Log "Did it" | Ready | Pass |
 | E3 | Log "Did not hold" | Ready | Pass |
 | E4 | Log "Never happened" | Ready | Pass |
-| E5 | Log a cue-anchored action | Ready | Partial, G16 |
+| E5 | Log a cue-anchored action | Ready | Partial, G16. Fixed and rechecked |
 | E6 | Catch up on past days | Ready | Partial, G26, G14. Both fixed and rechecked |
 
 ### F. Experiments
@@ -94,8 +93,8 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
-| R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day, G9 fixed and covered by a test |
-| R2 | Read one loop's record | Ready | Partial, G8 |
+| R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day, G9 fixed and covered by a test. G8 waits for the uncommitted part |
+| R2 | Read one loop's record | Ready | Partial, G8. Fixed and covered by a test |
 | R3 | Keep a note | Ready | Pass. G14 fixed and rechecked |
 | R4 | Export everything | Ready | Pass. G19, G33. Both fixed and rechecked. Both formats fetched in the page, not saved as files |
 
@@ -107,7 +106,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | H2 | Read cues | Setup, S3 | **Fail**, G7. Fixed and rechecked the same day |
 | H3 | Choose how reminders arrive | Ready | Pass |
 | H4 | Receive reminder emails | Setup, S2 S3 S4 | **Fail**, G25. Fixed and rechecked the same day. Every-cue emails and Off pass |
-| H5 | Log straight from an email | Setup, S2 S3 S4 | Partial, G3, G6, G30. G3 and G6 fixed and rechecked the same day |
+| H5 | Log straight from an email | Setup, S2 S3 S4 | Partial, G3, G6, G30. All fixed and rechecked |
 
 ### I. Settings
 
@@ -192,13 +191,13 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | **G28** | **Fixed:** a message says it was not saved. A second verdict from another tab is refused, but its message sits on a form that disappears at the same moment. The person believes it was saved | `conclude-experiment-form.tsx:70` | F2 |
 | **G3** | **Fixed:** it opens that occasion, with the form to log it, also after a login. The email's "the strategy didn't hold" link opens the loop page, which has no way to log | `ActionDueNotification.php:81` | H5 |
 | **G6** | **Fixed** by wording: the page says an outcome stays as it was logged, and links to where a note can be written. The page after an email log says "You can change this in the app." Outcomes cannot be changed | `quick-log.blade.php:56` | H5 |
-| **G16** | A cue-anchored action opens again after each log. That is deliberate and tested, but "N left" then never reaches 0 and the finished message never shows for that person | `TodaysOccasions.php:78-92`, `dashboard.tsx:259` | E5 |
+| **G16** | **Fixed:** an action waiting for its cue is left out of "N left" until it is started, and the finished message says that it waits. A cue-anchored action opens again after each log. That is deliberate and tested, but "N left" then never reaches 0 and the finished message never shows for that person | `TodaysOccasions.php:78-92`, `dashboard.tsx:259` | E5 |
 | **G26** | **Fixed:** the list says that only the newest are shown. The limit of 100 stays. "Show everything further back" stops at 100 rows without saying so. The test account had 819 | `CatchUpController.php:28,53` | E6 |
 | **G10** | **Fixed** with the tab bar. There is still no back button, on purpose: two screens lead here. The exercise history screen has no back button, and no tab bar at phone width, so it is a dead end there | `training/progression.tsx:46` | K4, M2 |
 | **G11** | **Fixed.** Saving the timezone shows no confirmation. Profile, password and reminders all do | `TimezoneController.php:54,76` | I5 |
 | **G24** | **Fixed:** the link goes out with the change, and the message says so. Changing the email address locks the person out of the app until they verify, but no email is sent. They have to press resend | Profile update | I1 |
 | **G22** | **Fixed:** any form sent too often stays open and says how many seconds to wait. The 6th quick login shows a bare "429 Too Many Requests" with no guidance | `FortifyServiceProvider.php` | A4 |
-| **G12** | "Completed" is a filter on Loops, but neither the app nor Claude can set it | `loops/index.tsx:25` | C3 |
+| **G12** | **Fixed:** the filter is gone. "Completed" is a filter on Loops, but neither the app nor Claude can set it | `loops/index.tsx:25` | C3 |
 | **G13** | People cannot add their own exercises. The catalogue supports it and nothing writes one | `Exercise.php:66` | K2 |
 
 ### Wording and display
@@ -207,7 +206,7 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | --- | --- | --- | --- |
 | **G14** | **Fixed:** each form says what is missing in the words on the screen, such as "Pick a time." Raw validation text reaches people: "The time field is required when kind is clock.", "The anchor field is required when kind is anchored.", "The action title field is required when cadence is change.", "The title field must be a string.", and "The reason / body / reps field is required." | Form requests | D1, D2, E6, F4, K3, R3 |
 | **G15** | **Fixed:** the action comes first with the loop under it, and a cue from an earlier day carries that day. Inbox cues name the loop but not the action, so several rows read the same: "Morning pages — due now" | Inbox | H1 |
-| **G8** | With only skipped occasions, Progress and the record say "the record starts on the first occasion you log". The progress card already has this fix, uncommitted | `progress/index.tsx:107`, `record.tsx:205` | R1, R2 |
+| **G8** | **Fixed on the record and the Loops card**, covered by tests only. The same fix for the progress card and the skipped count above the cards is written but not committed. With only skipped occasions, Progress and the record say "the record starts on the first occasion you log", and the Loops card says "nothing logged yet" | `record.tsx`, `loops/index.tsx`, `progress-card.tsx`, `ProgressController.php` | R1, R2 |
 | **G9** | **Fixed**, covered by a test only: the test account now has 3 of 8 versions ahead, so the line does not show. With 4 versions running and all ahead, Progress says "Both running versions" | `progress/index.tsx:146` | R1 |
 | **G18** | **Fixed** on Progress and the record: they say there is no earlier result to compare against. A second version whose first had no outcomes is described as "First version · nothing to compare against yet" | `progress-card.tsx`, `record.tsx` | F5, R1 |
 | **G19** | **Fixed:** both use the person's own timezone. The export's file name and "Exported" stamp use UTC, so they carried yesterday's date | `ExportController.php` | R4 |
@@ -223,7 +222,7 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | --- | --- | --- | --- |
 | **G21** | **Fixed** by encrypting the history. Pressing Back several times shows the login form, sometimes with the old path left in the address bar. After logging out, the browser's Back button shows the last private page until it is reloaded | Inertia history is not encrypted | A5 |
 | **G23** | **Fixed** for password reset. Sign-up still tells, because it has to refuse an address that is taken. Forgot password says "We can't find a user with that email address.", which reveals who has an account | Fortify default text | A6 |
-| **G30** | Email links record the outcome as soon as they are opened. Mail scanners that open links could record one by themselves. **A risk from the design; not seen happening** | `QuickLogController.php` | H5 |
+| **G30** | **Fixed:** the link opens a page that names the occasion, and its button records the outcome. Email links record the outcome as soon as they are opened. Mail scanners that open links could record one by themselves. **A risk from the design; not seen happening** | `QuickLogController.php` | H5 |
 
 **Small things:** Blob "put together a axe" and "a planks". The arrow on a gym action sits on its own line
 above the name. After a log, the latest passed row says "Tap to record" instead of "Still open". A
@@ -363,7 +362,7 @@ grep -o 'https\?://[^ "<>]*email/verify/[^ "<>]*' storage/logs/laravel.log | tai
 
 ### C3. Browse, search and filter loops
 - **Needs:** several loops, one paused (`test@example.com` has this).
-- **Steps:** open **Loops**, search for a word that appears only in a cue, then use All, active, paused, completed and archived.
+- **Steps:** open **Loops**, search for a word that appears only in a cue, then use All, active, paused and archived.
 - **Expect:** running loops first, then "Not running". Each card shows the chain, approach, version, day and record count. Search covers the name and all four stages. Search and filter combine. No match shows "No loops match that." with **Clear the filters**.
 - **Watch:** G12.
 
@@ -418,12 +417,12 @@ All on the loop page, under **Actions**.
 
 ### E1. See what today holds
 - **Needs:** a mix of past, upcoming and cue-anchored actions today.
-- **Expect:** the date, "N recorded · N left", occasions in time order with a line at the current time, anchored ones last. The most recent passed one is already open as "Due now"; earlier ones say "Still open · tap to record". Unanswered days before today never appear.
+- **Expect:** the date, "N recorded · N left", occasions in time order with a line at the current time, anchored ones last and not counted as left. The most recent passed one is already open as "Due now"; earlier ones say "Still open · tap to record". Unanswered days before today never appear.
 - **Also try:** an account with loops but nothing due, which shows "Nothing due today."
 
 ### E2. Log "Did it"
 - **Steps:** open an occasion → **Did it** → **Log it**.
-- **Expect:** the button is off until something is chosen. The row stays, marked "Logged · did it", the count moves, and Blob in the corner reacts. When all are answered: "Everything today has an answer. Nothing else is owed."
+- **Expect:** the button is off until something is chosen. The row stays, marked "Logged · did it", the count moves, and Blob in the corner reacts. When all are answered: "Everything today has an answer. Nothing else is owed." With an anchored action still on offer: "Nothing else is owed today. What is anchored waits for its cue."
 - **Note:** `UAT.md` 5.2 mentions an optional note here. The note box only appears for "Did not hold".
 
 ### E3. Log "Did not hold"
@@ -522,9 +521,9 @@ IDs here start with R, so they do not clash with the gaps above.
 
 ### H5. Log straight from an email
 - **Needs:** H4.
-- **Steps:** in a logged-out window open **Done**. Open it again. Open **Didn't happen** for another occasion. Change one character of a link. Follow the didn't-hold link.
-- **Expect:** "Recorded", with no login needed. The second time says "No change made". The altered link says "This link has expired". The didn't-hold link should lead somewhere it can be logged.
-- **Watch:** G3, G6.
+- **Steps:** in a logged-out window open **Done** and press **Record as done**. Open the link again. Open **Didn't happen** for another occasion. Change one character of a link. Follow the didn't-hold link.
+- **Expect:** opening the link shows "Not recorded yet" with the action and its time, and records nothing. The button gives "Recorded", with no login needed. Opening the link again says "No change made". The altered link says "This link has expired". The didn't-hold link should lead somewhere it can be logged.
+- **Watch:** G3, G6, G30.
 
 ---
 
