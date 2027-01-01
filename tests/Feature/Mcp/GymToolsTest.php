@@ -3,6 +3,7 @@
 namespace Tests\Feature\Mcp;
 
 use App\Mcp\Servers\PatYourSelfServer;
+use App\Mcp\Tools\AddOwnExerciseTool;
 use App\Mcp\Tools\AddRoutineExerciseTool;
 use App\Mcp\Tools\GetLoopTool;
 use App\Mcp\Tools\RemoveRoutineExerciseTool;
@@ -296,6 +297,87 @@ class GymToolsTest extends TestCase
 
         $this->assertSame([], $payload['exercises']);
         $this->assertTrue($payload['catalogue_empty']);
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Adding a movement the catalogue does not have */
+    /* ---------------------------------------------------------------- */
+
+    /** The id it returns is good for the next call, which is the point of it. */
+    public function test_it_adds_an_exercise_that_can_go_straight_onto_a_routine(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+        $action = $this->action($this->loop($user, 'gym'));
+
+        $response = PatYourSelfServer::actingAs($user)->tool(AddOwnExerciseTool::class, [
+            'name' => ' Nordic  curl ',
+            'equipment' => 'body only',
+        ]);
+
+        $response->assertOk();
+        $exercise = Exercise::query()->sole();
+
+        $this->assertSame($user->id, $exercise->user_id);
+        $this->assertSame([
+            'exercise_id' => $exercise->id,
+            'name' => 'Nordic curl',
+            'equipment' => 'body only',
+            'already_existed' => false,
+        ], $this->payload($response));
+
+        PatYourSelfServer::actingAs($user)->tool(AddRoutineExerciseTool::class, [
+            'action_id' => $action->id,
+            'exercise_id' => $exercise->id,
+            'target_sets' => 3,
+            'target_reps' => 6,
+        ])->assertOk();
+    }
+
+    public function test_it_returns_the_one_that_is_already_there_instead_of_a_second(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+        $existing = Exercise::factory()->create([
+            'name' => 'Nordic Curl',
+            'equipment' => null,
+            'user_id' => null,
+        ]);
+
+        $response = PatYourSelfServer::actingAs($user)->tool(AddOwnExerciseTool::class, ['name' => 'nordic curl']);
+
+        $response->assertOk();
+        $this->assertSame([
+            'exercise_id' => $existing->id,
+            'name' => 'Nordic Curl',
+            'equipment' => null,
+            'already_existed' => true,
+        ], $this->payload($response));
+        $this->assertSame(1, Exercise::count());
+    }
+
+    /** Web forms turn a blank into nothing on the way in. This route does not. */
+    public function test_blank_equipment_is_saved_as_none(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+
+        PatYourSelfServer::actingAs($user)->tool(AddOwnExerciseTool::class, [
+            'name' => 'Nordic curl',
+            'equipment' => '',
+        ])->assertOk();
+
+        $this->assertNull(Exercise::query()->sole()->equipment);
+    }
+
+    public function test_it_refuses_equipment_the_catalogue_does_not_use_and_a_blank_name(): void
+    {
+        $user = User::factory()->create(['timezone' => 'UTC']);
+
+        PatYourSelfServer::actingAs($user)->tool(AddOwnExerciseTool::class, [
+            'name' => 'Nordic curl',
+            'equipment' => 'trebuchet',
+        ])->assertHasErrors();
+        PatYourSelfServer::actingAs($user)->tool(AddOwnExerciseTool::class, ['name' => '   '])->assertHasErrors();
+
+        $this->assertSame(0, Exercise::count());
     }
 
     /* ---------------------------------------------------------------- */

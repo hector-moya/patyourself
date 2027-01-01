@@ -5,6 +5,7 @@ namespace App\Mcp\Servers;
 use App\Mcp\Prompts\DailyCheckInPrompt;
 use App\Mcp\Prompts\ReviewExperimentPrompt;
 use App\Mcp\Tools\AddActionTool;
+use App\Mcp\Tools\AddOwnExerciseTool;
 use App\Mcp\Tools\AddRoutineExerciseTool;
 use App\Mcp\Tools\ConcludeExperimentTool;
 use App\Mcp\Tools\CreateLoopTool;
@@ -118,9 +119,10 @@ right. A training loop is the exception: pass workflow "gym" to update-loop and
 every action on it gains a routine — which exercises, for how many sets and
 reps. Then search-exercises finds a movement in the catalogue,
 add-routine-exercise puts it on one action in the order it will be worked
-through, and remove-routine-exercise takes it off again. get-loop reads back
-every action with its id and its routine, which is where the ids for both come
-from.
+through, and remove-routine-exercise takes it off again. When the catalogue has
+no such movement, ask the user and then add it as their own with
+add-own-exercise. get-loop reads back every action with its id and its routine,
+which is where the ids for both come from.
 
 Three gym sessions a week are THREE ACTIONS ON ONE LOOP, not three loops. The
 cue, craving, response and reward describe one behaviour — going to the gym
@@ -172,9 +174,10 @@ class PatYourSelfServer extends Server
         WriteBlobRemarkTool::class,
         // The gym workflow's configuration surface. A loop reaches it by
         // recording "gym" (update-loop), and then each of its actions carries a
-        // routine. Without these three the connector could create a training
+        // routine. Without these the connector could create a training
         // loop it had no way to configure, which is exactly what happened.
         SearchExercisesTool::class,
+        AddOwnExerciseTool::class,
         AddRoutineExerciseTool::class,
         RemoveRoutineExerciseTool::class,
     ];
