@@ -171,6 +171,26 @@ describe('ActionLayer disclosure', () => {
         ).not.toBeVisible();
     });
 
+    /**
+     * The disclosure arrow is drawn inline at the head of the summary, so a
+     * block right after it starts on the next line and leaves the arrow alone
+     * above the name.
+     */
+    it('keeps the name on the same line as the arrow', () => {
+        render(
+            <ActionLayer
+                loopId={2}
+                actions={[pullDay]}
+                workflow="fake"
+                registry={CONFIGURING}
+            />,
+        );
+
+        expect(screen.getByText('Pull day').closest('summary')).not.toBeNull();
+        expect(screen.getByText('Pull day')).not.toHaveClass('block');
+        expect(screen.getByText('weekly at 07:30')).toHaveClass('block');
+    });
+
     it('reveals the routine and the action’s own controls when opened', async () => {
         const user = userEvent.setup();
 

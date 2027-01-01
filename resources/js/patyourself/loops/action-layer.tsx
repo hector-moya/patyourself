@@ -287,11 +287,14 @@ export function ActionLayer({
  * Rendered inside `<summary>` for an action that collapses and inside the flat
  * row for one that does not, so the two shapes cannot drift into describing an
  * action differently.
+ *
+ * The title is not a block: the summary's arrow is drawn inline before it, and
+ * a block would start on the line below, leaving the arrow alone above the name.
  */
 function ActionHeader({ action }: { action: ActionSummary }) {
     return (
         <span>
-            <span className="block">{action.title}</span>
+            <span>{action.title}</span>
             {action.cadence !== null && (
                 <span className="block text-sm opacity-70">
                     {action.cadence}
