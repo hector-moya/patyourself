@@ -1,6 +1,12 @@
 import type * as InertiaReact from '@inertiajs/react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+const submissions: {
+    action?: string;
+    method?: string;
+    fields: Record<string, unknown>;
+}[] = [];
 
 /** CoachLayout renders `<Head>` and the desktop rail reads `usePage()` —
  *  neither has a live Inertia app behind it in a component test, the same
@@ -12,7 +18,42 @@ const page = {
 vi.mock('@inertiajs/react', async (importOriginal) => {
     const actual = await importOriginal<typeof InertiaReact>();
 
-    return { ...actual, Head: () => null, usePage: () => page };
+    return {
+        ...actual,
+        Head: () => null,
+        usePage: () => page,
+        // A real <form> that only notes what it would have sent.
+        Form: ({
+            action,
+            method,
+            children,
+            'data-testid': testId,
+        }: {
+            action?: string;
+            method?: string;
+            children: (props: {
+                processing: boolean;
+                errors: Record<string, string>;
+            }) => React.ReactNode;
+            'data-testid'?: string;
+        }) => (
+            <form
+                data-testid={testId}
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    submissions.push({
+                        action,
+                        method,
+                        fields: Object.fromEntries(
+                            new FormData(event.currentTarget).entries(),
+                        ),
+                    });
+                }}
+            >
+                {children({ processing: false, errors: {} })}
+            </form>
+        ),
+    };
 });
 
 import ProgressionScreen, { formatSession } from './progression';
@@ -35,7 +76,14 @@ function session(
 
 function renderProgression(overrides: Partial<ProgressionProps> = {}) {
     const props: ProgressionProps = {
-        exercise: { id: 9, name: 'Bench press' },
+        exercise: {
+            id: 9,
+            name: 'Bench press',
+            equipment: 'barbell',
+            is_own: false,
+            can_delete: false,
+        },
+        equipment_options: [],
         sessions: [],
         ...overrides,
     };
@@ -269,5 +317,99 @@ describe('ProgressionScreen', () => {
 
         expect(tabs).toHaveTextContent('Today');
         expect(tabs).toHaveTextContent('Loops');
+    });
+});
+
+describe('an exercise of your own', () => {
+    const own = {
+        id: 9,
+        name: 'Nordic curl',
+        equipment: 'body only',
+        is_own: true,
+        can_delete: true,
+    };
+    const equipment_options = ['barbell', 'body only'];
+
+    it('offers no edit on a shared one', () => {
+        renderProgression();
+
+        expect(screen.queryByTestId('own-exercise')).not.toBeInTheDocument();
+    });
+
+    it('opens filled in, and saves a correction', () => {
+        submissions.length = 0;
+        renderProgression({ exercise: own, equipment_options });
+
+        const section = within(screen.getByTestId('own-exercise'));
+
+        expect(section.getByLabelText('Name')).toHaveValue('Nordic curl');
+        expect(section.getByLabelText('Equipment (optional)')).toHaveValue(
+            'body only',
+        );
+
+        fireEvent.change(section.getByLabelText('Name'), {
+            target: { value: 'Nordic hamstring curl' },
+        });
+        fireEvent.submit(screen.getByTestId('own-exercise-form'));
+
+        expect(submissions).toEqual([
+            {
+                action: '/exercises/9?_method=PATCH',
+                method: 'post',
+                fields: {
+                    name: 'Nordic hamstring curl',
+                    equipment: 'body only',
+                },
+            },
+        ]);
+    });
+
+    it('can be deleted while nothing uses it', () => {
+        submissions.length = 0;
+        renderProgression({ exercise: own, equipment_options });
+
+        fireEvent.submit(screen.getByTestId('own-exercise-delete'));
+
+        expect(submissions).toEqual([
+            {
+                action: '/exercises/9?_method=DELETE',
+                method: 'post',
+                fields: {},
+            },
+        ]);
+        expect(screen.queryByText(/It stays while/)).not.toBeInTheDocument();
+    });
+
+    it('says why it stays once something uses it', () => {
+        renderProgression({
+            exercise: { ...own, can_delete: false },
+            equipment_options,
+        });
+
+        expect(
+            screen.queryByTestId('own-exercise-delete'),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'It stays while a routine uses it or a session has sets on it.',
+            ),
+        ).toBeInTheDocument();
+    });
+
+    /** The same rule the rest of this screen is held to. */
+    it('says nothing prescriptive either', () => {
+        const { container } = renderProgression({
+            exercise: { ...own, can_delete: false },
+            equipment_options,
+        });
+
+        const text = (container.querySelector('main')?.innerHTML ?? '').replace(
+            /<[^>]+>/g,
+            ' ',
+        );
+
+        expect(text).not.toMatch(
+            /\brecord\b|\bbest\b|1RM|\bprogress\b|percentage|\btarget\b/i,
+        );
     });
 });

@@ -1,6 +1,7 @@
 import CoachLayout from '@/layouts/coach-layout';
 import { BottomNav } from '@/patyourself/bottom-nav';
 import { formatOccasionDay } from '@/patyourself/occasion-date';
+import { OwnExerciseSettings } from '@/patyourself/training/own-exercise';
 
 export interface ProgressionSet {
     reps: number;
@@ -17,7 +18,17 @@ export interface ProgressionSession {
 }
 
 export interface ProgressionProps {
-    exercise: { id: number; name: string };
+    exercise: {
+        id: number;
+        name: string;
+        equipment: string | null;
+        /** Added by this person, so theirs to correct. */
+        is_own: boolean;
+        /** Theirs, and on no routine and in no session. */
+        can_delete: boolean;
+    };
+    /** What the edit form offers. Empty unless the exercise is their own. */
+    equipment_options: string[];
     /** Newest first. Empty, never absent, when nothing has been recorded. */
     sessions: ProgressionSession[];
 }
@@ -42,6 +53,7 @@ export interface ProgressionProps {
  */
 export default function ProgressionScreen({
     exercise,
+    equipment_options,
     sessions,
 }: ProgressionProps) {
     return (
@@ -79,6 +91,13 @@ export default function ProgressionScreen({
                             </li>
                         ))}
                     </ol>
+                )}
+
+                {exercise.is_own && (
+                    <OwnExerciseSettings
+                        exercise={exercise}
+                        options={equipment_options}
+                    />
                 )}
             </div>
         </CoachLayout>

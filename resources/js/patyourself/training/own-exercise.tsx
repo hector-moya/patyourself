@@ -5,6 +5,10 @@
  * again on the exercise's own history page to correct it. Nothing else is
  * asked, because nothing else about an exercise is shown when choosing one.
  */
+import { Form } from '@inertiajs/react';
+
+import { Button } from '@/patyourself/primitives';
+import ownExercise from '@/routes/training/exercises';
 
 const FIELD_CLASS =
     'w-full rounded-md border border-border bg-background px-3 py-2 text-sm';
@@ -68,6 +72,84 @@ export function OwnExerciseFields({
                 )}
             </div>
         </>
+    );
+}
+
+/**
+ * Correcting or deleting one, on its own history page. Folded, because the
+ * page is for reading what was done and this is the rare errand.
+ */
+export function OwnExerciseSettings({
+    exercise,
+    options,
+}: {
+    exercise: {
+        id: number;
+        name: string;
+        equipment: string | null;
+        can_delete: boolean;
+    };
+    options: string[];
+}) {
+    return (
+        <details data-testid="own-exercise">
+            <summary className="ds-label cursor-pointer">
+                Edit this exercise
+            </summary>
+
+            <div className="space-y-4 pt-3">
+                <p className="text-sm text-muted-foreground">
+                    You added this one, and only you can see it. Sessions you
+                    have already done show the new name too.
+                </p>
+
+                <Form
+                    {...ownExercise.update.form(exercise.id)}
+                    options={{ preserveScroll: true }}
+                    className="space-y-3"
+                    data-testid="own-exercise-form"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <OwnExerciseFields
+                                idPrefix="own-exercise"
+                                name={exercise.name}
+                                equipment={exercise.equipment}
+                                options={options}
+                                errors={errors}
+                            />
+
+                            <Button type="submit" disabled={processing}>
+                                Save
+                            </Button>
+                        </>
+                    )}
+                </Form>
+
+                {exercise.can_delete ? (
+                    <Form
+                        {...ownExercise.destroy.form(exercise.id)}
+                        data-testid="own-exercise-delete"
+                    >
+                        {({ processing }) => (
+                            <Button
+                                type="submit"
+                                variant="ghost"
+                                size="sm"
+                                disabled={processing}
+                            >
+                                Delete this exercise
+                            </Button>
+                        )}
+                    </Form>
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        It stays while a routine uses it or a session has sets
+                        on it.
+                    </p>
+                )}
+            </div>
+        </details>
     );
 }
 
