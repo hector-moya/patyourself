@@ -49,9 +49,21 @@ describe('StartExperimentForm', () => {
             screen
                 .getByLabelText(/where in the chain/i)
                 .querySelectorAll('option'),
-        ).map((o) => o.getAttribute('value'));
+        );
 
-        expect(options).toEqual(['cue', 'craving', 'response', 'reward']);
+        expect(options.map((o) => o.getAttribute('value'))).toEqual([
+            'cue',
+            'craving',
+            'response',
+            'reward',
+        ]);
+        // Worded as the New loop form and the chain above it word them.
+        expect(options.map((o) => o.textContent)).toEqual([
+            'Cue',
+            'Craving',
+            'Response',
+            'Reward',
+        ]);
     });
 
     it('does not present the review window as a countdown when left empty', () => {

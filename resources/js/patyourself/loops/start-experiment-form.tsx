@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
+import { STAGES } from '@/patyourself/loops/anatomy';
 import { RECURRENCES } from '@/patyourself/loops/recurrences';
 import { Button } from '@/patyourself/primitives';
 import experiments from '@/routes/loops/experiments';
@@ -10,8 +11,6 @@ type Props = {
     actionCount: number;
     currentCadence: string | null;
 };
-
-const POINTS = ['cue', 'craving', 'response', 'reward'] as const;
 
 const FIELD_CLASS =
     'w-full rounded-md border border-border bg-background px-3 py-2 text-sm';
@@ -49,9 +48,9 @@ export function StartExperimentForm({
                             name="intervention_point"
                             className={FIELD_CLASS}
                         >
-                            {POINTS.map((p) => (
-                                <option key={p} value={p}>
-                                    {p}
+                            {STAGES.map((stage) => (
+                                <option key={stage.key} value={stage.key}>
+                                    {stage.label}
                                 </option>
                             ))}
                         </select>
