@@ -184,6 +184,13 @@ export default function Dashboard({
     const open = occasions.filter((occasion) => occasion.outcome === null);
     const recorded = occasions.length - open.length;
 
+    // An action waiting for its cue is on offer, not owed: logging it puts it
+    // straight back for the next time the cue comes, so counting it as left
+    // would keep a finished day from ever reaching zero. Once started it has
+    // an occasion of its own and is no longer `anchored`.
+    const left = open.filter((occasion) => occasion.due !== 'anchored').length;
+    const finished = recorded > 0 && left === 0;
+
     // Of the occasions whose hour has come and gone unanswered, the most recent
     // is what is being asked now; the ones before it are simply still open. The
     // server sends `due_now` for all of them — it marks the hour having passed,
@@ -207,9 +214,9 @@ export default function Dashboard({
                         <h1 className="t-day">Today</h1>
                     </div>
                     <div className="t-headside">
-                        {occasions.length > 0 && (
+                        {recorded + left > 0 && (
                             <p className="t-tally">
-                                {recorded} recorded · {open.length} left
+                                {recorded} recorded · {left} left
                             </p>
                         )}
                         <CompanionCorner
@@ -256,10 +263,11 @@ export default function Dashboard({
                         </section>
                     )}
 
-                    {occasions.length > 0 && open.length === 0 && (
+                    {finished && (
                         <p className="t-done">
-                            Everything today has an answer. Nothing else is
-                            owed.
+                            {open.length === 0
+                                ? 'Everything today has an answer. Nothing else is owed.'
+                                : 'Nothing else is owed today. What is anchored waits for its cue.'}
                         </p>
                     )}
                 </div>

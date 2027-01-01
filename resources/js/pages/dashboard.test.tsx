@@ -72,6 +72,19 @@ function occasion(
     };
 }
 
+/** Waiting for its cue: no hour, and no occasion until it is started. */
+function anchored(
+    overrides: Partial<TodaysOccasionData> = {},
+): TodaysOccasionData {
+    return occasion({
+        action_id: 9,
+        occurrence_id: null,
+        due: 'anchored',
+        scheduled_for: null,
+        ...overrides,
+    });
+}
+
 function verdict(
     overrides: Partial<ReadyForVerdictData> = {},
 ): ReadyForVerdictData {
@@ -294,6 +307,40 @@ describe('Dashboard', () => {
         });
 
         expect(screen.getByText('1 recorded · 1 left')).toBeInTheDocument();
+    });
+
+    /**
+     * An anchored action is offered again as soon as it is logged, because its
+     * cue can come again. Counted as left, it would keep a finished day from
+     * ever reaching zero.
+     */
+    it('does not count an action waiting for its cue as left', () => {
+        renderDashboard({
+            occasions: [
+                occasion({ outcome: 'completed' }),
+                occasion({ action_id: 8, occurrence_id: 43, title: 'Reading' }),
+                anchored(),
+            ],
+        });
+
+        expect(screen.getByText('1 recorded · 1 left')).toBeInTheDocument();
+    });
+
+    /** Begun and not yet given a verdict: it has an occasion, so it is owed. */
+    it('counts an anchored action once it has been started', () => {
+        renderDashboard({
+            occasions: [anchored({ occurrence_id: 44, due: 'due_now' })],
+        });
+
+        expect(screen.getByText('0 recorded · 1 left')).toBeInTheDocument();
+    });
+
+    it('keeps no tally on a day with nothing but cues to wait for', () => {
+        renderDashboard({ occasions: [anchored()] });
+
+        expect(screen.queryByText(/recorded ·/i)).toBeNull();
+        expect(screen.queryByText(/nothing else is owed/i)).toBeNull();
+        expect(screen.getByText('Lunch without bread')).toBeInTheDocument();
     });
 
     /**
@@ -623,6 +670,26 @@ describe('Dashboard', () => {
         expect(
             screen.getByText(/everything today has an answer/i),
         ).toBeInTheDocument();
+    });
+
+    /**
+     * The row for the next time the cue comes is still there below, so the line
+     * says what it is rather than claiming that every row has an answer.
+     */
+    it('closes the day with an anchored action still on offer', () => {
+        renderDashboard({
+            occasions: [occasion({ outcome: 'completed' }), anchored()],
+        });
+
+        expect(screen.getByText('1 recorded · 0 left')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                /nothing else is owed today\. what is anchored waits for its cue/i,
+            ),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(/everything today has an answer/i),
+        ).toBeNull();
     });
 
     /**
