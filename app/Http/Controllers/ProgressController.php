@@ -101,7 +101,11 @@ class ProgressController extends Controller
             'decided' => $recording->sum(
                 fn (array $card): int => $card['totals']['completed'] + $card['totals']['failed']
             ),
-            'skipped' => $recording->sum(fn (array $card): int => $card['totals']['skipped']),
+            // Every loop, not only those that have decided something: a skip
+            // decides nothing, so a loop whose only outcomes are skips has no
+            // rate — but its skips still happened, and dropping them with it
+            // made the headline report none.
+            'skipped' => $loops->sum(fn (array $card): int => $card['totals']['skipped']),
             'versions_running' => $loops->whereNotNull('version')->count(),
             // Running versions beating the one they replaced. Counted, never
             // assumed: "ahead of what they replaced" is a claim about the

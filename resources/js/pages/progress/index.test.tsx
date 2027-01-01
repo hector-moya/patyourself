@@ -205,6 +205,30 @@ describe('ProgressIndex', () => {
     });
 
     /**
+     * Skips decide nothing, so a loop whose only outcomes are skips has no
+     * rate. Its card used to say "the record starts on the first one" anyway,
+     * denying the occasions that were logged (found in UAT 5.6).
+     */
+    it('counts the skips on a card that has decided nothing', () => {
+        renderProgress([
+            card({
+                completion_rate: null,
+                totals: { completed: 0, failed: 0, skipped: 2 },
+                recent: ['skipped', 'skipped'],
+                streak: { outcome: null, length: 0 },
+            }),
+        ]);
+
+        expect(
+            screen.getByText(/no occasions decided yet/i),
+        ).toBeInTheDocument();
+        expect(screen.getByText('2 skipped, not counted')).toBeInTheDocument();
+        expect(
+            screen.queryByText(/record starts on the first one/i),
+        ).toBeNull();
+    });
+
+    /**
      * A card with nothing decided is drawn back, and the class is the whole
      * mechanism. It was briefly `p-cardis-quiet` — a concatenation that lost
      * its separating space, matched no rule, and rendered a perfectly

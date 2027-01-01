@@ -332,6 +332,37 @@ class ProgressIndexTest extends TestCase
             );
     }
 
+    /**
+     * A skip decides nothing, so a loop whose only outcomes are skips stays out
+     * of held and decided — but the skips themselves still happened. Filtering
+     * them out with the loop made the headline read "0 skipped" right after
+     * someone logged "Never happened" (found in UAT 5.6).
+     */
+    public function test_skips_count_even_on_a_loop_that_has_decided_nothing(): void
+    {
+        $user = User::factory()->create();
+
+        $recording = Intention::factory()->for($user)->create(['status' => Intention::STATUS_ACTIVE]);
+        $recordingStrategy = Strategy::factory()->initial()->for($recording)->create();
+        $recordingAction = Action::factory()->for($recording)->for($recordingStrategy)->create();
+        ActionLog::factory()->for($recordingAction)->completed()->create();
+        ActionLog::factory()->for($recordingAction)->skipped()->create();
+
+        $onlySkipped = Intention::factory()->for($user)->create(['status' => Intention::STATUS_ACTIVE]);
+        $skippedStrategy = Strategy::factory()->initial()->for($onlySkipped)->create();
+        $skippedAction = Action::factory()->for($onlySkipped)->for($skippedStrategy)->create();
+        ActionLog::factory()->for($skippedAction)->skipped()->count(2)->create();
+
+        $this->actingAs($user)
+            ->get('/progress')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.held', 1)
+                ->where('summary.decided', 1)
+                ->where('summary.skipped', 3)
+            );
+    }
+
     public function test_guests_are_redirected(): void
     {
         $this->get('/progress')->assertRedirect('/login');

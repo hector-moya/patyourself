@@ -9,9 +9,8 @@ whatever comes next). `docs/UAT.md` is the earlier checklist from the first-run 
 it covers is included here.
 
 **Expected results come from reading the code.** The Result column says what happened when each one was
-walked in Chrome on 2026-12-31 against the local site. Every gap it found was fixed after that run, except
-G8, which is finished apart from a part that is not committed yet. G34 and G35 were found later, by reading the
-code, and are fixed.
+walked in Chrome on 2026-12-31 against the local site. Every gap it found was fixed after that run. G34 and G35
+were found later, by reading the code, and are fixed.
 
 ## How to read it
 
@@ -94,7 +93,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
-| R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day, G9 fixed and covered by a test. G8 waits for the uncommitted part |
+| R1 | Read overall progress | Ready | Partial, G17, G8, G9. G17 fixed and rechecked the same day, G8 and G9 fixed and covered by tests |
 | R2 | Read one loop's record | Ready | Partial, G8. Fixed and covered by a test |
 | R3 | Keep a note | Ready | Pass. G14 fixed and rechecked |
 | R4 | Export everything | Ready | Pass. G19, G33. Both fixed and rechecked. G34, G35, fixed since. Both formats fetched in the page, not saved as files |
@@ -209,7 +208,7 @@ first within each group. Rows marked **Fixed** describe the old behaviour; the r
 | --- | --- | --- | --- |
 | **G14** | **Fixed:** each form says what is missing in the words on the screen, such as "Pick a time." Raw validation text reaches people: "The time field is required when kind is clock.", "The anchor field is required when kind is anchored.", "The action title field is required when cadence is change.", "The title field must be a string.", and "The reason / body / reps field is required." | Form requests | D1, D2, E6, F4, K3, R3 |
 | **G15** | **Fixed:** the action comes first with the loop under it, and a cue from an earlier day carries that day. Inbox cues name the loop but not the action, so several rows read the same: "Morning pages — due now" | Inbox | H1 |
-| **G8** | **Fixed on the record and the Loops card**, covered by tests only. The same fix for the progress card and the skipped count above the cards is written but not committed. With only skipped occasions, Progress and the record say "the record starts on the first occasion you log", and the Loops card says "nothing logged yet" | `record.tsx`, `loops/index.tsx`, `progress-card.tsx`, `ProgressController.php` | R1, R2 |
+| **G8** | **Fixed**, covered by tests only: the record, the Loops card and the progress card say how many were skipped, and the count above the progress cards includes them. With only skipped occasions, Progress and the record say "the record starts on the first occasion you log", and the Loops card says "nothing logged yet" | `record.tsx`, `loops/index.tsx`, `progress-card.tsx`, `ProgressController.php` | R1, R2 |
 | **G9** | **Fixed**, covered by a test only: the test account now has 3 of 8 versions ahead, so the line does not show. With 4 versions running and all ahead, Progress says "Both running versions" | `progress/index.tsx:146` | R1 |
 | **G18** | **Fixed** on Progress and the record: they say there is no earlier result to compare against. A second version whose first had no outcomes is described as "First version · nothing to compare against yet" | `progress-card.tsx`, `record.tsx` | F5, R1 |
 | **G19** | **Fixed:** both use the person's own timezone. The export's file name and "Exported" stamp use UTC, so they carried yesterday's date | `ExportController.php` | R4 |
@@ -246,7 +245,7 @@ Intervention stages are lowercase in the next-experiment form.
 | S6 | `php artisan db:seed --class=ExerciseCatalogueSeeder` | The exercise catalogue is empty, so every search finds nothing. Always name the class: the bare command also creates a test user | Done: 876 exercises |
 
 **Assets.** Vite is running and serves current code. If it stops, run `npm run build` first: the saved
-build predates the uncommitted fixes and has no Log out button.
+build can be older than the code.
 
 **Mail.** Mail is written to `storage/logs/laravel.log`. Latest verification link:
 

@@ -53,7 +53,14 @@ export function ProgressCard({ loop }: { loop: LoopProgressCard }) {
             {undecided ? (
                 <p className="p-none">
                     No occasions decided yet.
-                    <span>the record starts on the first one</span>
+                    {/* A skip is in the record but decides nothing, so a loop
+                        with only skips has no rate — yet "the record starts on
+                        the first one" would deny the occasions it does have. */}
+                    <span>
+                        {skipped > 0
+                            ? `${skipped} skipped, not counted`
+                            : 'the record starts on the first one'}
+                    </span>
                 </p>
             ) : (
                 <>
