@@ -65,6 +65,38 @@ describe('Companion screen', () => {
         expect(screen.queryByRole('button', { name: /pet/i })).toBeNull();
     });
 
+    /** Renamed in the bag, and the page it is on still called it Blob. */
+    it('heads the page with the name it was given', () => {
+        const renamed = (
+            <CompanionPage
+                bag={bag()}
+                companion={{ ...companion(), name: 'Pudding' }}
+            />
+        );
+
+        // The page around the room, sent before the browser has a clock.
+        expect(renderToString(renamed)).toContain('Pudding</h1>');
+
+        render(renamed);
+
+        expect(
+            screen.getByRole('heading', { level: 1, name: 'Pudding' }),
+        ).toBeInTheDocument();
+    });
+
+    it('heads the page with the name before there is anyone to draw', () => {
+        render(
+            <CompanionPage
+                bag={bag()}
+                companion={{ ...noCompanion(), name: 'Pudding' }}
+            />,
+        );
+
+        expect(
+            screen.getByRole('heading', { level: 1, name: 'Pudding' }),
+        ).toBeInTheDocument();
+    });
+
     it('lists what has happened, newest first, with the date each arrived', () => {
         render(
             <CompanionPage

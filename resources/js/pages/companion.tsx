@@ -86,7 +86,11 @@ export default function CompanionPage(props: CompanionPageProps) {
     return useHydrated() ? (
         <CompanionScreen {...props} />
     ) : (
-        <CoachLayout title="Blob" bottomNav={<BottomNav />} wide>
+        <CoachLayout
+            title={props.companion.name}
+            bottomNav={<BottomNav />}
+            wide
+        >
             {null}
         </CoachLayout>
     );
@@ -213,7 +217,7 @@ function CompanionScreen({
     // relays it too, as plain type: there is no scene here to put a bubble on.
     if (nothingYet) {
         return (
-            <CoachLayout title="Blob" bottomNav={<BottomNav />}>
+            <CoachLayout title={companion.name} bottomNav={<BottomNav />}>
                 <div className="flex flex-col items-center gap-4">
                     {/* Stated as a fact about the record, with nothing to act
                         on and nothing owed. Not an empty slot, and no empty
@@ -237,7 +241,7 @@ function CompanionScreen({
     }
 
     return (
-        <CoachLayout title="Blob" bottomNav={<BottomNav />} wide>
+        <CoachLayout title={companion.name} bottomNav={<BottomNav />} wide>
             <div className="c-wrap">
                 <RoomCard
                     companion={companion}
