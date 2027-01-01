@@ -66,7 +66,7 @@ class ExerciseAnimationsTest extends TestCase
         );
         $this->assertSame(
             count($this->animations()),
-            Exercise::query()->whereNotNull('image_path')->count(),
+            Exercise::query()->where('image_path', 'like', '/exercise-animations/%')->count(),
         );
     }
 

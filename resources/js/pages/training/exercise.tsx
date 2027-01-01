@@ -3,7 +3,9 @@ import { ChevronDown, ChevronLeft } from 'lucide-react';
 
 import CoachLayout from '@/layouts/coach-layout';
 import { formatOccasionDay } from '@/patyourself/occasion-date';
-import ExerciseAnimation from '@/patyourself/training/exercise-animation';
+import ExercisePicture, {
+    PictureCredit,
+} from '@/patyourself/training/exercise-picture';
 import SetEntry, { useSetEntry } from '@/patyourself/training/set-entry';
 import SetGrid from '@/patyourself/training/set-grid';
 import { formatSession, nextExercise } from '@/patyourself/training/sets';
@@ -28,7 +30,7 @@ export interface ExerciseData {
      *  a user-added exercise or one still missing a description imports as
      *  `[]`, not null. */
     instructions: string[];
-    /** Where its animation is served from. Null for an exercise without one,
+    /** Where its picture is served from. Null for an exercise without one,
      *  which is most of them. */
     image_path: string | null;
 }
@@ -129,7 +131,7 @@ export default function ExerciseScreen({
         >
             <div className="flex flex-col gap-4">
                 {exercise.image_path && (
-                    <ExerciseAnimation
+                    <ExercisePicture
                         src={exercise.image_path}
                         name={exercise.name}
                     />
@@ -195,33 +197,11 @@ export default function ExerciseScreen({
                     </Link>
                 </div>
 
-                {exercise.image_path && <AnimationCredit />}
+                {exercise.image_path && (
+                    <PictureCredit src={exercise.image_path} />
+                )}
             </div>
         </CoachLayout>
-    );
-}
-
-/** The licence asks for the name, a link to the terms, and a word on what was
- *  changed. */
-function AnimationCredit() {
-    return (
-        <p className="text-xs text-muted-foreground">
-            © 2026 Robin Jüngerich ·{' '}
-            <a
-                href="https://github.com/RobinJue/free-exercise-animations"
-                className="underline underline-offset-2"
-            >
-                Exercise Animations
-            </a>{' '}
-            ·{' '}
-            <a
-                href="https://creativecommons.org/licenses/by/4.0/"
-                className="underline underline-offset-2"
-            >
-                CC BY 4.0
-            </a>{' '}
-            · converted to video
-        </p>
     );
 }
 

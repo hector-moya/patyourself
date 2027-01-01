@@ -143,6 +143,7 @@ class CompanionVocabularyTest extends TestCase
             $root.'/resources/js/pages/training/progression.tsx',
             $root.'/resources/js/pages/training/session.tsx',
             $root.'/resources/js/patyourself/training/exercise-animation.tsx',
+            $root.'/resources/js/patyourself/training/exercise-picture.tsx',
             $root.'/resources/js/patyourself/training/gym-record.tsx',
             $root.'/resources/js/patyourself/training/own-exercise.tsx',
             $root.'/resources/js/patyourself/training/set-entry.tsx',

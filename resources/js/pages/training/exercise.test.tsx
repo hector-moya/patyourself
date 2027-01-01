@@ -335,6 +335,15 @@ describe('ExerciseScreen', () => {
         );
     });
 
+    it('shows a drawing where there is no animation, with its own credit', () => {
+        renderExercise({ exercise: exercise({ image_path: '/bench.png' }) });
+
+        expect(
+            screen.getByRole('img', { name: /^Bench press, start and end/ }),
+        ).toHaveAttribute('src', '/bench.png');
+        expect(screen.getByText(/Everkinetic/)).toBeInTheDocument();
+    });
+
     /**
      * The line this screen must not cross: record, never prescribe. Nothing
      * here may suggest a weight, name a record, cite a 1RM, show a

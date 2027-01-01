@@ -32,8 +32,12 @@ use Illuminate\Support\Facades\File;
  * © 2026 Robin Jüngerich, CC BY 4.0, converted here from GIF to video. They are
  * matched by hand in `database/data/exercise-animations.json`, by external id,
  * and only where the movement, the equipment and the position are the same as
- * in the written steps: a shared name was not enough. Everything else gets an
- * explicit null `image_path`.
+ * in the written steps: a shared name was not enough. An exercise none of them
+ * shows may have a drawing instead, matched the same way in
+ * `database/data/exercise-drawings.json`: by Everkinetic, CC BY-SA 3.0, from
+ * https://github.com/chaosbastler/opentraining-exercises, with the start and the
+ * end of the movement joined into one file. Everything else gets an explicit
+ * null `image_path`.
  *
  * Idempotent on `external_id` (the source's own slug, e.g. `3_4_Sit-Up`), so
  * re-running this seeder on a later deploy updates the catalogue in place
@@ -57,10 +61,10 @@ class ExerciseCatalogueSeeder extends Seeder
     {
         /** @var list<array<string, mixed>> $records */
         $records = File::json($this->catalogueFile(), JSON_THROW_ON_ERROR);
-        $animations = self::animationPaths();
+        $pictures = [...self::drawingPaths(), ...self::animationPaths()];
 
-        collect($records)->chunk(100)->each(function (Collection $chunk) use ($animations): void {
-            $chunk->each(function (array $record) use ($animations): void {
+        collect($records)->chunk(100)->each(function (Collection $chunk) use ($pictures): void {
+            $chunk->each(function (array $record) use ($pictures): void {
                 Exercise::query()->updateOrCreate(
                     ['external_id' => $record['id']],
                     [
@@ -74,7 +78,7 @@ class ExerciseCatalogueSeeder extends Seeder
                         'primary_muscles' => $record['primaryMuscles'] ?? [],
                         'secondary_muscles' => $record['secondaryMuscles'] ?? [],
                         'instructions' => $record['instructions'] ?? [],
-                        'image_path' => $animations[$record['id']] ?? null,
+                        'image_path' => $pictures[$record['id']] ?? null,
                     ]
                 );
             });
@@ -90,6 +94,19 @@ class ExerciseCatalogueSeeder extends Seeder
     {
         return collect(File::json(database_path('data/exercise-animations.json'), JSON_THROW_ON_ERROR))
             ->map(fn (string $animation): string => "/exercise-animations/{$animation}.mp4")
+            ->all();
+    }
+
+    /**
+     * Where the drawing of each exercise that has one is served from, by
+     * external id.
+     *
+     * @return array<string, string>
+     */
+    public static function drawingPaths(): array
+    {
+        return collect(File::json(database_path('data/exercise-drawings.json'), JSON_THROW_ON_ERROR))
+            ->map(fn (string $drawing): string => "/exercise-drawings/{$drawing}.png")
             ->all();
     }
 

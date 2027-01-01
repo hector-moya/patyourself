@@ -84,14 +84,21 @@ lives on `PerformedSet`; a target weight on the prescription would be a recommen
 converted from the source's GIFs) cover 87 of the 876 exercises. `database/data/exercise-animations.json` says
 which exercise each one shows, and `image_path` holds the address of the file.
 
+**The drawings** fill in for exercises no animation shows, two so far: barbell incline bench press and
+dumbbell one-arm upright row. They are by Everkinetic, CC BY-SA 3.0, from
+[opentraining-exercises](https://github.com/chaosbastler/opentraining-exercises), with the start and the end of
+the movement joined into one file in `public/exercise-drawings/`. `database/data/exercise-drawings.json` is
+their list. The joined files are under CC BY-SA 3.0 too, as that licence requires.
+
 - **Matched by hand, not by name.** The movement, the equipment and the position have to be the ones in the
   exercise's written steps. The source's "Bent-Knee Hip Raise" is a glute bridge and the catalogue's is a
   crunch, so that one has no picture.
 - **Filled in twice.** The seeder does it on import; a migration does it for a catalogue already imported,
-  because a deploy runs migrations and not the seeder. A change to the list needs a new migration.
+  because a deploy runs migrations and not the seeder. A change to either list needs a new migration.
 - **Not in `public/exercises/`.** A folder in the web root wins over a route, and `GET exercises` is the
   catalogue search.
-- **The credit under the sets is a licence condition.** Do not remove it while a picture is on the screen.
+- **The credit under the sets is a licence condition**, and each of the two sets has its own. Do not remove
+  it while a picture is on the screen.
 
 **The seeder must be run explicitly on deploy:**
 
@@ -331,6 +338,8 @@ database/migrations/
 database/data/exercises.json                  876 rows, committed, Unlicense
 database/data/exercise-animations.json        which exercise each animation shows
 public/exercise-animations/                   85 videos, CC BY 4.0
+database/data/exercise-drawings.json          which exercise each drawing shows
+public/exercise-drawings/                     2 drawings, CC BY-SA 3.0
 database/seeders/ExerciseCatalogueSeeder.php  idempotent on external_id
 
 app/Models/
@@ -357,6 +366,7 @@ resources/js/patyourself/training/
   routine-editor.tsx                          WORKFLOWS.gym.config
   gym-record.tsx                              WORKFLOWS.gym.record
   own-exercise.tsx                            name and equipment of your own, and its edit form
+  exercise-picture.tsx                        video or drawing, and the credit for it
   exercise-animation.tsx                      the movement as a looping video, with play and pause
   sets.ts                                     what a set starts from, what comes next, one-line summary
   set-grid.tsx                                every set of an exercise, with the current one marked
@@ -372,7 +382,7 @@ tests/Feature/Training/                       including GymWorkflowRegistryTest
   the catalogue or build a routine. See `docs/DEPLOY-FORGE.md` §14.
 - **An exercise is measured in reps and kilograms only.** A timed plank or a distance does not fit, for an
   exercise of your own either.
-- **Most exercises have no animation.** 789 of 876, barbell shoulder press among them, and every exercise
+- **Most exercises have no picture.** 787 of 876, barbell shoulder press among them, and every exercise
   of a person's own. The screen leaves the picture out.
 - **No rep range** — `target_reps` is a single integer. See §3.
 - **`ReorderRoutine` has no MCP tool.** The connector can add and remove routine rows but not reorder
