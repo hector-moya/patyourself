@@ -130,6 +130,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('exercises/{exercise}/progression', [ProgressionController::class, 'show'])
         ->name('training.progression.show');
 
+    // Correcting or deleting an exercise the user added themselves, from its
+    // own history page. A shared one is refused: see ExercisePolicy.
+    Route::patch('exercises/{exercise}', [OwnExerciseController::class, 'update'])
+        ->name('training.exercises.update');
+    Route::delete('exercises/{exercise}', [OwnExerciseController::class, 'destroy'])
+        ->name('training.exercises.destroy');
+
     // The routine: what an action's occasions are meant to contain, one row
     // per exercise — the gym workflow's config extension site. See
     // ActionExercise and RoutineController.

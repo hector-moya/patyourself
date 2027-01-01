@@ -227,4 +227,54 @@ class ProgressionScreenTest extends TestCase
                 ->where('sessions.0.performed_at', '2026-09-08T07:00:00+12:00')
             );
     }
+
+    /** What the page needs to offer the edit form, and only for your own. */
+    public function test_your_own_exercise_can_be_edited_and_while_unused_deleted(): void
+    {
+        $user = $this->user();
+        $exercise = Exercise::factory()->create([
+            'user_id' => $user->id,
+            'name' => 'Nordic curl',
+            'equipment' => 'body only',
+        ]);
+
+        $this->actingAs($user)
+            ->get("/exercises/{$exercise->id}/progression")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('exercise.equipment', 'body only')
+                ->where('exercise.is_own', true)
+                ->where('exercise.can_delete', true)
+                ->where('equipment_options', Exercise::EQUIPMENT)
+            );
+    }
+
+    public function test_your_own_exercise_cannot_be_deleted_once_a_session_has_it(): void
+    {
+        $user = $this->user();
+        $exercise = Exercise::factory()->create(['user_id' => $user->id]);
+        PerformedSet::factory()->create([
+            'occurrence_id' => Occurrence::factory()->for($this->anchoredGymAction($user)),
+            'exercise_id' => $exercise->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get("/exercises/{$exercise->id}/progression")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('exercise.is_own', true)
+                ->where('exercise.can_delete', false)
+            );
+    }
+
+    public function test_a_shared_exercise_offers_nothing_to_edit(): void
+    {
+        $exercise = Exercise::factory()->create(['user_id' => null]);
+
+        $this->actingAs($this->user())
+            ->get("/exercises/{$exercise->id}/progression")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('exercise.is_own', false)
+                ->where('exercise.can_delete', false)
+                ->where('equipment_options', [])
+            );
+    }
 }

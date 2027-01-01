@@ -39,13 +39,19 @@ class ProgressionController extends Controller
             404,
         );
 
+        $own = $exercise->user_id === $request->user()->id;
         $timezone = $request->user()->timezone ?? (string) config('app.timezone');
 
         return Inertia::render('training/progression', [
             'exercise' => [
                 'id' => $exercise->id,
                 'name' => $exercise->name,
+                'equipment' => $exercise->equipment,
+                'is_own' => $own,
+                'can_delete' => $own && ! $exercise->inUse(),
             ],
+            // For the edit form, which only your own exercise has.
+            'equipment_options' => $own ? Exercise::EQUIPMENT : [],
             'sessions' => collect($history->forExercise($exercise, $request->user()))
                 ->map(fn (array $session): array => [
                     'occurrence_id' => $session['occurrence_id'],

@@ -129,6 +129,16 @@ class Exercise extends Model
         ];
     }
 
+    /**
+     * Whether a routine holds this or a session has sets on it. An archived
+     * action keeps its routine, so that counts too.
+     */
+    public function inUse(): bool
+    {
+        return ActionExercise::query()->where('exercise_id', $this->id)->exists()
+            || PerformedSet::query()->where('exercise_id', $this->id)->exists();
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
