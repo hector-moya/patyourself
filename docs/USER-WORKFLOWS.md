@@ -140,7 +140,7 @@ status and a Result column. G numbers point to [Gaps and bugs](#gaps-and-bugs).
 | ID | Workflow | Status | Result |
 | --- | --- | --- | --- |
 | K1 | Turn a loop into a gym loop | Ready | Pass |
-| K2 | Build a routine | Setup, S6 | Pass. G13, fixed since |
+| K2 | Build a routine | Setup, S6 | Pass. G13, fixed and rechecked |
 | K3 | Record a session | Setup, S6 | Partial, G4, G14. Both fixed and rechecked |
 | K4 | Look back at one exercise | Setup, S6 | Partial, G10, G31. Both fixed and rechecked |
 
