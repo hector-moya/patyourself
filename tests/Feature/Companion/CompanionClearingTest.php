@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -296,6 +297,40 @@ class CompanionClearingTest extends TestCase
                 ->where('bag.held', 0)
                 ->where('said', 'Blob put together a basket.'),
             );
+    }
+
+    /**
+     * "a axe" and "a planks" are what a bare "a {label}" makes of them. Each
+     * thing is named the way a person would say it.
+     *
+     * @param  array<string, int>  $carrying
+     */
+    #[DataProvider('thingsToBuild')]
+    public function test_what_was_built_is_named_the_way_a_person_would_say_it(string $item, array $carrying, string $said): void
+    {
+        $user = $this->richUser();
+        $companion = $user->companion()->firstOrCreate([]);
+
+        foreach ($carrying as $held => $quantity) {
+            $companion->items()->create(['item' => $held, 'quantity' => $quantity]);
+        }
+
+        $this->actingAs($user)
+            ->post(route('companion.build.store'), ['item' => $item])
+            ->assertSessionHas(CompanionController::SAID_KEY, $said);
+    }
+
+    /** @return array<string, array{string, array<string, int>, string}> */
+    public static function thingsToBuild(): array
+    {
+        return [
+            'a vowel' => ['axe', ['deadfall' => 2, 'rope' => 1], 'Blob put together an axe.'],
+            'a plural' => ['planks', ['handsaw' => 1, 'timber' => 1], 'Blob put together some planks.'],
+            'a mass noun' => ['rope', ['fibre' => 3], 'Blob put together some rope.'],
+            'an ordinary one' => ['barrow', ['deadfall' => 4], 'Blob put together a barrow.'],
+            'not enough' => ['axe', [], 'There is not enough for an axe yet.'],
+            'no room' => ['planks', ['handsaw' => 1, 'timber' => 1, 'fibre' => 4], 'There is nowhere to put some planks yet.'],
+        ];
     }
 
     /** Short materials say so, and consume nothing. */

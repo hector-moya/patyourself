@@ -661,6 +661,9 @@ return [
     | thing in a slot would be a permanent tax — gaining the axe would shrink
     | the bag forever, which is regression in everything but name.
     |
+    | `phrase` is the thing as a sentence names it, for the ones "a {label}"
+    | gets wrong: "an axe", "some planks". Anything without one is "a {label}".
+    |
     */
 
     'bag' => [
@@ -671,11 +674,13 @@ return [
         'rope' => [
             'category' => 'material',
             'label' => 'rope',
+            'phrase' => 'some rope',
             'recipe' => ['fibre' => 3],
         ],
         'axe' => [
             'category' => 'tool',
             'label' => 'axe',
+            'phrase' => 'an axe',
             'recipe' => ['deadfall' => 2, 'rope' => 1],
         ],
         'handsaw' => [
@@ -686,6 +691,7 @@ return [
         'planks' => [
             'category' => 'material',
             'label' => 'planks',
+            'phrase' => 'some planks',
             // The recipe gate. Sawing is hands-work, so it asks for nothing
             // the record has to grant — only for the thing that does the
             // sawing.
@@ -837,15 +843,15 @@ return [
     | node's `full`, `empty` and `blunt` lines: it describes what is so and
     | never what the player should do about it. It is said only for a build
     | that priced out fine but would not fit — a room refusal, never a
-    | shortage — which is why its wording never mentions materials. `{label}`
-    | is substituted with the thing that could not be put down.
+    | shortage — which is why its wording never mentions materials. `{item}`
+    | is substituted with the thing that could not be put down, article and all.
     |
     */
 
     'capacity' => [
         'base' => 5,
         'carried' => ['material'],
-        'full' => 'There is nowhere to put a {label} yet.',
+        'full' => 'There is nowhere to put {item} yet.',
     ],
 
     /*

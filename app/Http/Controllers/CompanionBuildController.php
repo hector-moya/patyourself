@@ -36,6 +36,14 @@ class CompanionBuildController extends Controller
         ));
     }
 
+    /** The thing as a sentence names it: "an axe", "some planks", "a basket". */
+    private function phrase(string $item): string
+    {
+        $label = (string) (config("companion.bag.{$item}.label") ?? $item);
+
+        return (string) (config("companion.bag.{$item}.phrase") ?? "a {$label}");
+    }
+
     public function store(Request $request, BuildItem $build): RedirectResponse
     {
         $validated = $request->validate([
@@ -44,7 +52,7 @@ class CompanionBuildController extends Controller
 
         $item = (string) $validated['item'];
         $name = Companion::nameFor($request->user());
-        $label = (string) (config("companion.bag.{$item}.label") ?? $item);
+        $phrase = $this->phrase($item);
 
         try {
             $build->handle($request->user(), $item);
@@ -55,20 +63,20 @@ class CompanionBuildController extends Controller
             return back()
                 ->with(
                     CompanionController::SAID_KEY,
-                    str_replace('{label}', $label, (string) config('companion.capacity.full')),
+                    str_replace('{item}', $phrase, (string) config('companion.capacity.full')),
                 )
                 ->with(CompanionController::STAY_KEY, true);
         } catch (CompanionEconomyException) {
             return back()
                 ->with(
                     CompanionController::SAID_KEY,
-                    "There is not enough for a {$label} yet.",
+                    "There is not enough for {$phrase} yet.",
                 )
                 ->with(CompanionController::STAY_KEY, true);
         }
 
         return back()
-            ->with(CompanionController::SAID_KEY, "{$name} put together a {$label}.")
+            ->with(CompanionController::SAID_KEY, "{$name} put together {$phrase}.")
             ->with(CompanionController::STAY_KEY, true);
     }
 }
